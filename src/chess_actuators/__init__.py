@@ -2,7 +2,10 @@ from chess_actuators.actuator_calibration import (
     load_actuator_calibration,
     save_actuator_calibration,
 )
-from chess_actuators.actuator_driver import SerialActuatorDriver, SimulatedActuatorDriver
+from chess_actuators.actuator_driver import (
+    SerialActuatorDriver,
+    SimulatedActuatorDriver,
+)
 from chess_actuators.actuator_executor import execute_trajectory
 from chess_actuators.actuator_types import (
     ActuatorCalibration,
@@ -20,11 +23,6 @@ from chess_actuators.actuator_types import (
 )
 
 __all__ = [
-    "load_actuator_calibration",
-    "save_actuator_calibration",
-    "SerialActuatorDriver",
-    "SimulatedActuatorDriver",
-    "execute_trajectory",
     "ActuatorCalibration",
     "ActuatorCalibrationNotFoundError",
     "ActuatorConfig",
@@ -33,8 +31,13 @@ __all__ = [
     "ExecutionReport",
     "ExecutionStatus",
     "GripperCalibration",
+    "SerialActuatorDriver",
     "ServoAngleOutOfRangeError",
     "ServoChannelCalibration",
+    "SimulatedActuatorDriver",
     "TrajectoryExecutionError",
     "WaypointExecutionResult",
+    "execute_trajectory",
+    "load_actuator_calibration",
+    "save_actuator_calibration",
 ]

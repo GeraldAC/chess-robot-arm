@@ -473,7 +473,9 @@ de tablero como fixture, no solo datos sintéticos).
   en `training/`) si la clasificación de tipo de pieza no alcanza la
   precisión necesaria.
 - Manejo de piezas capturadas que queden dentro del encuadre pero
-  fuera del área de las 64 casillas.
+  fuera del área de las 64 casillas — también bloquea, si se decide
+  resolverlo, extender `chess_verification` (M9) a las zonas de
+  descarte/repuesto (ver `M9_SPEC.md` §2.1, §6).
 - Política de reintento ante `BoardNotFoundError` /
   `LowConfidenceDetectionError` (¿recapturar automáticamente? ¿cuántas
   veces?) — corresponde al Orquestador (M10).

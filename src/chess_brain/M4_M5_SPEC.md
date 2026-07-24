@@ -189,12 +189,15 @@ para `build_move_result`), o `None` si el usuario salió.
 ```python
 from chess_brain.decision_engine import get_best_move, init_engine
 from chess_brain.io_adapter import build_move_result, parse_vision_input
+from chess_brain.game_state import board_to_matrix, matrices_equal
 from chess_brain.brain_types import EngineError, IllegalStateError, MoveResult, VisionInput
 ```
 
 Este es el único contrato que el Orquestador (futuro M10) debería asumir
 estable; el resto de funciones internas puede cambiar sin romper
-integración.
+integración. `board_to_matrix` y `matrices_equal` se incorporan a esta superficie a
+partir de M9 (`chess_verification`), que los consume para comparar el
+estado esperado contra el reportado por Visión.
 
 ## 5. Estructura del proyecto
 

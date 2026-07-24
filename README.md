@@ -35,7 +35,7 @@ explícitos y tipados.
 | 6   | Planificación de movimiento  | Traducción de la jugada a acciones físicas                          | Implementado |
 | 7   | Cinemática inversa           | Coordenadas cartesianas → ángulos de articulaciones                 | Implementado |
 | 8   | Control de actuadores        | Ejecución de trayectoria y control de pinza                         | Implementado |
-| 9   | Verificación post-movimiento | Confirmación del estado físico contra el esperado                   | Pendiente    |
+| 9   | Verificación post-movimiento | Confirmación del estado físico contra el esperado                   | Implementado |
 | 10  | Orquestador / comunicación   | Coordinación del ciclo completo entre dispositivos                  | Pendiente    |
 
 Documentación detallada por subsistema:
@@ -46,6 +46,7 @@ Documentación detallada por subsistema:
 - `SPEC` — chess_planner (Módulo 6): planificación de movimiento físico.
 - `SPEC` — chess_kinematics (Módulo 7): cinemática inversa y trayectoria fina.
 - `SPEC` — chess_actuators (Módulo 8): protocolo Serial Host↔Arduino, calibración física de servos y ejecución de trayectoria.
+- `SPEC` — chess_verification (Módulo 9): comparación del estado físico verificado por Visión contra el estado esperado tras la jugada física del robot.
 - `SPEC` general: alcance, contratos entre módulos y decisiones transversales.
 
 ## Hardware
@@ -68,7 +69,8 @@ chess-robot-arm/
 │   ├── chess_planner/      # M6: planificación de movimiento físico
 │   ├── chess_calibration/  # M0: calibración física del brazo
 │   ├── chess_kinematics/   # M7: cinemática inversa y trayectoria fina
-│   └── chess_actuators/    # M8: control de actuadores, protocolo Serial
+│   ├── chess_actuators/    # M8: control de actuadores, protocolo Serial
+│   └── chess_verification/ # M9: verificación post-movimiento vía Visión
 ├── firmware/
 │   └── chess_arm_controller/  # firmware Arduino (fuera de src/, no lo gestiona uv)
 ├── tests/
@@ -77,7 +79,8 @@ chess-robot-arm/
 │   ├── test_planner/
 │   ├── test_calibration/
 |   ├── test_kinematics/
-|   └── test_actuators/
+|   ├── test_actuators/
+|   └── test_verification/
 └── .gitignore
 ```
 
@@ -157,6 +160,13 @@ Contra el brazo físico:
 uv run chess-actuators --port COM3 --calibration src/chess_actuators/servo_calibration.yaml --trajectory <ruta-a-trayectoria.json>
 ```
 
+Ejecutar la verificación post-movimiento sobre una imagen local (sin
+depender de la ESP32-CAM ni del brazo físico):
+
+```powershell
+uv run chess-verification --image <ruta-imagen.jpg> --model src/chess_vision/models/chess-model-yolov8m.pt --expected-fen "<FEN esperado>"
+```
+
 ## Pruebas
 
 ```powershell
@@ -166,6 +176,7 @@ uv run poe chess-test-planner
 uv run poe chess-test-calibration
 uv run poe chess-test-kinematics
 uv run poe chess-test-actuators
+uv run poe chess-test-verification
 uv run poe chess-test
 ```
 
@@ -177,12 +188,12 @@ uv run pytest --cov
 
 ## Estado del proyecto
 
-Los módulos 0 y 2 a 8 (calibración, visión, motor de decisión,
-planificación de movimiento, cinemática inversa y control de
-actuadores) están implementados y validados mediante simuladores y
-pruebas automatizadas. Los módulos 1, 9 y 10 (captura de imagen,
-verificación post-movimiento y orquestación) están pendientes de
-diseño e implementación.
+Los módulos 0 y 2 a 9 (calibración, visión, motor de decisión,
+planificación de movimiento, cinemática inversa, control de
+actuadores y verificación post-movimiento) están implementados y
+validados mediante simuladores y pruebas automatizadas. Los módulos 1
+y 10 (captura de imagen y orquestación) están pendientes de diseño e
+implementación.
 
 ### Limitaciones conocidas
 
@@ -215,3 +226,13 @@ diseño e implementación.
 - `max_joint_speed_deg_s`, `gripper_settle_s` y `first_move_settle_s`
   (`chess_actuators`) son placeholders conservadores sin validar
   contra los servos MG996R reales — ver `M8_SPEC.md` §9.
+- La verificación post-movimiento (M9, `chess_verification`) cubre
+  únicamente las 64 casillas del tablero, no las zonas de descarte ni
+  de repuesto (ver `M9_SPEC.md` §2.1), y asume que el brazo termina la
+  jugada en una posición que no ocluye ni ensombrece el tablero — algo
+  que ningún módulo (M6/M7/M8) garantiza todavía (ver `M9_SPEC.md`
+  §2.3, §7).
+- `max_capture_retries`, `max_mismatch_retries`, `retry_backoff_s` y
+  `confidence_threshold` de `chess_verification` (M9) son placeholders
+  sin validar contra la latencia real del pipeline de Visión — ver
+  `M9_SPEC.md` §7.

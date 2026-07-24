@@ -20,6 +20,7 @@ chess-brain = "chess_brain.brain_main:run"
 chess-vision = "chess_vision.vision_main:run"
 chess-calibration = "chess_calibration.calibration_main:run"
 chess-actuators = "chess_actuators.actuator_main:main"
+chess-verification = "chess_verification.verification_main:main"
 
 [tool.poe.tasks]
 chess-test-brain = "pytest tests/test_brain/ --cov=src/chess_brain -v"
@@ -28,6 +29,7 @@ chess-test-planner = "pytest tests/test_planner/ --cov=src/chess_planner -v"
 chess-test-calibration = "pytest tests/test_calibration/ --cov=src/chess_calibration -v"
 chess-test-kinematics = "pytest tests/test_kinematics/ --cov=src/chess_kinematics -v"
 chess-test-actuators = "pytest tests/test_actuators --cov=src/chess_actuators"
+chess-test-verification = "pytest tests/test_verification --cov=src/chess_verification"
 chess-test = "pytest tests/ --cov=src/ -v"
 
 [dependency-groups]

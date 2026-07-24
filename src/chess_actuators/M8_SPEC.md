@@ -1,7 +1,7 @@
 # SPEC — chess_actuators: Control de Actuadores (M8)
 
-> **Estado: a implementar.** Depende de tres decisiones de producto tomadas
-> explícitamente para este SPEC (ver §2): (1) el controlador físico es
+> **Estado: implementado, 44/44 tests pasando.** Depende de tres decisiones
+> de producto tomadas explícitamente para este SPEC (ver §2): (1) el controlador físico es
 > **Arduino UNO + PCA9685 vía Serial/USB**, resolviendo la inconsistencia
 > entre `README.md`/`GENERAL_SPEC.md` (que lo daban como "no definido") y
 > `BOM.md` §4 (que ya lo especifica); (2) **no hay interpolación fina** entre
@@ -591,8 +591,11 @@ Nueva dependencia: `pyserial` (`uv add pyserial`). El resto usa
   ni en este SPEC v1. Si se agrega, es la justificación natural para
   incorporar `STOP`/`RESUME` al protocolo (§3, §8).
 - **Posición de home/parking** al iniciar o finalizar una sesión de
-  juego: no definida en este SPEC — decisión de producto para el
-  Orquestador (M10), análoga a cómo M10 decide qué hacer ante
+  juego, **y una pose de verificación tras cada jugada** (de la que pasó
+  a depender `chess_verification`, M9, para capturar sin oclusión ni
+  sombra del propio brazo — ver `M9_SPEC.md` §2.3, §7): no definidas en
+  este SPEC — decisión de producto para el Orquestador (M10) en
+  conjunto con M6/M7, análoga a cómo M10 decide qué hacer ante
   `CalibrationSessionNotFoundError` (M0 §10).
 - **Migración a servos con feedback de posición** (p. ej. "smart
   servos" tipo Dynamixel) si en el futuro se requiere recuperación

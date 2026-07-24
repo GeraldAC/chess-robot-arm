@@ -26,19 +26,19 @@ físicamente mediante un brazo robótico con pinza.
 
 ## 3. Arquitectura general — Módulos del sistema
 
-| #   | Módulo                       | Responsabilidad                                                                                               | Estado                                                                                                         | Spec de referencia            |
-| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ----------------------------- |
-| 0   | Calibración                  | Mapeo píxel ↔ casilla ↔ coordenada del brazo                                                                  | **Implementado**                                                                                               | SPEC — chess_calibration (M0) |
-| 1   | Captura de imagen            | ESP32-CAM obtiene el frame y lo envía a la laptop                                                             | Pendiente                                                                                                      | —                             |
-| 2   | Detección del tablero        | Localizar las 64 casillas en la imagen                                                                        | **Implementado** (detección clásica con OpenCV, sin ML — ver nota al final de esta sección)                    | SPEC — chess_vision (M2-3)    |
-| 3   | Clasificación de piezas      | Identificar tipo/color de pieza por casilla                                                                   | **Implementado** (modelo pretrained de terceros, sin entrenamiento propio — ver nota al final de esta sección) | SPEC — chess_vision (M2-3)    |
-| 4   | Estado del juego             | Mantener el `chess.Board` autoritativo, inferir la jugada humana desde la matriz de Visión, validar legalidad | **Implementado**                                                                                               | SPEC — chess_brain (M4-5)     |
-| 5   | Motor de decisión            | Calcular la mejor jugada vía Stockfish                                                                        | **Implementado**                                                                                               | SPEC — chess_brain (M4-5)     |
-| 6   | Planificación de movimiento  | Traducir la jugada en una secuencia de acciones físicas (normal / captura / enroque / promoción)              | **Implementado**                                                                                               | SPEC — chess_planner (M6)     |
-| 7   | Cinemática inversa           | Coordenadas cartesianas → ángulos de articulaciones                                                           | **Implementado**                                                                                               | SPEC — chess_kinematics (M7)  |
-| 8   | Control de actuadores        | Ejecutar trayectoria + control de pinza (alturas de aproximación, apertura/cierre)                            | **Implementado**                                                                                               | SPEC — chess_actuators (M8)   |
-| 9   | Verificación post-movimiento | Confirmar que el tablero físico coincide con el estado esperado                                               | Pendiente                                                                                                      | —                             |
-| 10  | Orquestador / comunicación   | Coordinar el ciclo completo y la comunicación entre dispositivos                                              | Pendiente                                                                                                      | —                             |
+| #   | Módulo                       | Responsabilidad                                                                                               | Estado                                                                                                         | Spec de referencia             |
+| --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
+| 0   | Calibración                  | Mapeo píxel ↔ casilla ↔ coordenada del brazo                                                                  | **Implementado**                                                                                               | SPEC — chess_calibration (M0)  |
+| 1   | Captura de imagen            | ESP32-CAM obtiene el frame y lo envía a la laptop                                                             | Pendiente                                                                                                      | —                              |
+| 2   | Detección del tablero        | Localizar las 64 casillas en la imagen                                                                        | **Implementado** (detección clásica con OpenCV, sin ML — ver nota al final de esta sección)                    | SPEC — chess_vision (M2-3)     |
+| 3   | Clasificación de piezas      | Identificar tipo/color de pieza por casilla                                                                   | **Implementado** (modelo pretrained de terceros, sin entrenamiento propio — ver nota al final de esta sección) | SPEC — chess_vision (M2-3)     |
+| 4   | Estado del juego             | Mantener el `chess.Board` autoritativo, inferir la jugada humana desde la matriz de Visión, validar legalidad | **Implementado**                                                                                               | SPEC — chess_brain (M4-5)      |
+| 5   | Motor de decisión            | Calcular la mejor jugada vía Stockfish                                                                        | **Implementado**                                                                                               | SPEC — chess_brain (M4-5)      |
+| 6   | Planificación de movimiento  | Traducir la jugada en una secuencia de acciones físicas (normal / captura / enroque / promoción)              | **Implementado**                                                                                               | SPEC — chess_planner (M6)      |
+| 7   | Cinemática inversa           | Coordenadas cartesianas → ángulos de articulaciones                                                           | **Implementado**                                                                                               | SPEC — chess_kinematics (M7)   |
+| 8   | Control de actuadores        | Ejecutar trayectoria + control de pinza (alturas de aproximación, apertura/cierre)                            | **Implementado**                                                                                               | SPEC — chess_actuators (M8)    |
+| 9   | Verificación post-movimiento | Confirmar que el tablero físico coincide con el estado esperado                                               | **Implementado**                                                                                               | SPEC — chess_verification (M9) |
+| 10  | Orquestador / comunicación   | Coordinar el ciclo completo y la comunicación entre dispositivos                                              | Pendiente                                                                                                      | —                              |
 
 > Nota: dentro de M4-5 existen además mini-módulos de interfaz (Entrada,
 > Salida, simulador de Visión, presentación en consola, CLI de producto)
@@ -89,8 +89,18 @@ físicamente mediante un brazo robótico con pinza.
   del estado físico verificado" — NO es verificación física real; M9
   sigue siendo responsable de comparar el tablero físico contra el
   estado esperado vía visión.
+- **`VerificationResult`** (M9, interno / hacia M10): resume la
+  comparación entre el estado esperado (`chess_brain`, tras aplicar la
+  jugada del robot) y el estado real reportado por Visión tras la
+  ejecución física. A diferencia de `ExecutionReport` (M8), sí implica
+  verificación física real vía Visión — pero limitada a las 64 casillas
+  del tablero, no a las zonas de descarte/repuesto (ver
+  `M9_SPEC.md` §2.1). Ante una discrepancia persistente,
+  `chess_verification` lanza `PhysicalStateMismatchError` como señal de
+  flujo explícita hacia el Orquestador — mismo patrón que
+  `TrajectoryExecutionError` (M8).
 
-Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, **SPEC — chess_vision (Módulos 2-3)**, **SPEC — chess_planner (Módulo 6)**, **SPEC — chess_calibration (Módulo 0)**, **SPEC — chess_kinematics (Módulo 7)** y **SPEC — chess_actuators (Módulo 8)**.
+Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, **SPEC — chess_vision (Módulos 2-3)**, **SPEC — chess_planner (Módulo 6)**, **SPEC — chess_calibration (Módulo 0)**, **SPEC — chess_kinematics (Módulo 7)**, **SPEC — chess_actuators (Módulo 8)** y **SPEC — chess_verification (Módulo 9)**.
 
 ### 4.2 Pendientes de definir
 
@@ -104,10 +114,15 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
   `M2_M3_SPEC.md`).
 - Confirmar licencia del modelo de piezas de terceros antes de
   cualquier despliegue más allá de prototipo/uso personal.
-- M9 debe definir cómo compara el estado físico verificado (vía
-  visión) contra el `ExecutionReport`/estado esperado, y qué hace el
-  Orquestador ante una discrepancia — la estructura de `ExecutionReport`
-  (M8) ya está definida, pero no reemplaza la verificación real.
+- M9: pendiente qué hace el Orquestador (M10) ante un
+  `PhysicalStateMismatchError` — ¿pausa indefinida, corrección manual +
+  reverificación, aborto de partida? Decisión de producto no resuelta
+  por M9.
+- M6/M7 deben garantizar que cada `ArmTrajectory` termine en una pose
+  que no oculte ni ensombrezca el tablero frente a la cámara —
+  precondición de la que depende `chess_verification` (M9) para
+  capturar una lectura confiable, no garantizada hoy por ningún módulo
+  implementado (ver `M9_SPEC.md` §2.3, §7).
 - M10: protocolo de comunicación entre ESP32-CAM y la laptop (WiFi/HTTP
   — no decidido aún). El protocolo laptop↔controlador del brazo ya
   quedó resuelto en M8 (Serial/USB).
@@ -170,13 +185,28 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
   sitio ante fallos de comunicación. Incluye firmware de referencia
   (`firmware/chess_arm_controller/`). Cubierto con 44 tests. Ver SPEC —
   chess_actuators (Módulo 8).
-- **Siguiente enfoque:** con M0 y M2-8 cubiertos (calibración física →
+- **M9 (Verificación post-movimiento)** implementado
+  (`chess_verification`): compara el `BoardMatrix` esperado contra el
+  reportado por Visión tras cada jugada del robot, con reintentos
+  diferenciados por tipo de fallo (falla de captura vs. discrepancia de
+  estado) y escalación explícita (`PhysicalStateMismatchError`) sin
+  intento de autocorrección. Cubierto con 13 tests. Alcance limitado a
+  las 64 casillas del tablero (no zonas) y sujeto a una precondición
+  sobre la pose del brazo aún no garantizada por M6/M7. Ver SPEC —
+  chess_verification (Módulo 9).
+- **Siguiente enfoque:** con M0 y M2-9 cubiertos (calibración física →
   imagen → posición → jugada → plan físico simbólico → ángulos de
-  articulación → ejecución física sobre el brazo), el cuello de botella
-  pasa a ser **Módulo 9 (Verificación post-movimiento)**: ya tiene un
-  contrato de entrada cerrado (`ExecutionReport`, M8 → M9) contra el
-  cual diseñarse, aunque sigue dependiendo de M2-3 (Visión) para
-  comparar el tablero físico real contra el estado esperado.
+  articulación → ejecución física sobre el brazo → verificación del
+  resultado), el cuello de botella pasa a ser el **Módulo 10
+  (Orquestador)**, que debe: (a) coordinar el ciclo completo turno a
+  turno entre M0/M2-9 ya implementados; (b) definir su política ante
+  `PhysicalStateMismatchError` (M9) y ante los demás errores de flujo ya
+  definidos (`IllegalStateError`, `UnreachableLocationError`,
+  `TrajectoryExecutionError`, `CalibrationSessionNotFoundError`); y (c)
+  garantizar, en conjunto con M6/M7, la pose de verificación fuera de
+  cámara de la que depende M9 (ver SPEC — chess_verification, Módulo 9,
+  §2.3). Sigue pendiente además M1 (captura de imagen ESP32-CAM →
+  laptop).
 
 ## 7. Pendientes generales del proyecto
 
@@ -211,4 +241,19 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
 - Mitigar el auto-reset del Arduino UNO al abrir el puerto Serial
   (capacitor en RESET o similar) — ver `M8_SPEC.md` §3, §9.
 - Definir posición de home/parking del brazo al iniciar/finalizar una
-  sesión de juego — decisión de producto para M10, ver `M8_SPEC.md` §9.
+  sesión de juego, **y una pose de verificación tras cada jugada** de la
+  que depende `chess_verification` (M9) para capturar sin oclusión —
+  decisión de producto para M10/M6/M7, ver `M8_SPEC.md` §9 y
+  `M9_SPEC.md` §2.3, §7.
+- Definir la política del Orquestador (M10) ante
+  `PhysicalStateMismatchError` (M9).
+- Exponer `board_to_matrix` y `matrices_equal` en la superficie pública
+  de `chess_brain` (`__init__.py`) — ya consumidos externamente por
+  `chess_verification` (M9). Ver `M4_M5_SPEC.md` §4.7.
+- Extender `chess_verification` (M9) a las zonas de descarte/repuesto,
+  una vez resuelto el pendiente ya existente de M2/M3 sobre piezas
+  detectadas fuera del polígono de las 64 casillas.
+- Validar `max_capture_retries`, `max_mismatch_retries`,
+  `retry_backoff_s` y `confidence_threshold` de `chess_verification`
+  (M9) contra el comportamiento real del pipeline de Visión —
+  placeholders sin medir, mismo patrón que M7/M8.

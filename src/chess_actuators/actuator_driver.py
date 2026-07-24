@@ -41,7 +41,7 @@ class SerialActuatorDriver:
         # Import diferido: pyserial solo es necesario si de verdad se va
         # a hablar con hardware real (SimulatedActuatorDriver no lo
         # requiere, ver M8_SPEC.md §5.3).
-        import serial  # noqa: PLC0415
+        import serial
 
         try:
             self._serial = serial.Serial(
