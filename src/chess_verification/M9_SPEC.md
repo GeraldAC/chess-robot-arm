@@ -100,7 +100,9 @@ que le corresponde definirla:
   `LowConfidenceDetectionError`): se reintenta re-capturando un nuevo
   frame hasta `max_capture_retries` veces. Motivo: es plausible que sea
   ruido transitorio (autoenfoque, brillo momentáneo) no relacionado con
-  el estado real del tablero.
+  el estado real del tablero. Se cubre explícitamente fallos de conexión
+  con la ESP32-CAM (VisionError de frame_provider()), no solo
+  BoardNotFoundError/LowConfidenceDetectionError de process_frame.
 - **Discrepancia de estado** (Visión leyó una matriz válida, pero no
   coincide con la esperada): se reintenta re-capturando hasta
   `max_mismatch_retries` veces **antes** de declarar la discrepancia
@@ -192,9 +194,10 @@ class VerificationError(Exception):
     """Clase base de errores de contrato de chess_verification."""
 
 class VerificationCaptureError(VerificationError):
-    """Se agotaron max_capture_retries intentos de process_frame sin
-    lograr una lectura válida (BoardNotFoundError o
-    LowConfidenceDetectionError persistentes). Conserva la última
+    """Se agotaron max_capture_retries intentos sin lograr una lectura
+    válida: BoardNotFoundError/LowConfidenceDetectionError persistentes
+    de process_frame, o un VisionError persistente al obtener el frame
+    (p. ej. fallo de conexión con la ESP32-CAM). Conserva la última
     excepción de chess_vision como __cause__."""
 
 class PhysicalStateMismatchError(VerificationError):
@@ -260,7 +263,10 @@ def verify_move(
     (b) desacoplar chess_verification de camera_capture.fetch_frame —
     en producción el Orquestador inyecta algo como
     functools.partial(fetch_frame, esp32_cam_url); en tests se inyecta
-    una función que retorna frames de fixture."""
+    una función que retorna frames de fixture.
+    El reintento cubre también fallos de frame_provider(), no solo de
+    process_frame.
+    """
 ```
 
 ### 4.3 `verification_main.py` — CLI de producto
@@ -380,15 +386,17 @@ No se requieren dependencias nuevas: `chess_verification` reutiliza
 
 ### 8.1 `test_verification_core.py`
 
-| Caso                                                                              | Verifica                                                                                        |
-| --------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `diff_matrices` sin discrepancias                                                 | Lista vacía                                                                                     |
-| `diff_matrices` con discrepancias (esperado≠actual, incluyendo casos vacía↔pieza) | Lista completa y correcta de `SquareMismatch`, notación algebraica correcta                     |
-| `verify_move` con lectura válida que coincide al primer intento                   | `status=MATCH`, `capture_attempts=1`, `mismatch_attempts=0`                                     |
-| `verify_move` con falla de captura transitoria (1-2 veces), luego válida          | Reintenta dentro de `max_capture_retries`, éxito final, `capture_attempts` refleja los intentos |
-| `verify_move` con falla de captura persistente                                    | `VerificationCaptureError` tras agotar `max_capture_retries`                                    |
-| `verify_move` con discrepancia transitoria, luego coincide en recaptura           | `status=MATCH`, `mismatch_attempts > 0`, no se lanza excepción                                  |
-| `verify_move` con discrepancia persistente                                        | `PhysicalStateMismatchError` tras agotar `max_mismatch_retries`, `result.mismatches` correcto   |
+| Caso                                                                                                 | Verifica                                                                                                |
+| ---------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `diff_matrices` sin discrepancias                                                                    | Lista vacía                                                                                             |
+| `diff_matrices` con discrepancias (esperado≠actual, incluyendo casos vacía↔pieza)                    | Lista completa y correcta de `SquareMismatch`, notación algebraica correcta                             |
+| `verify_move` con lectura válida que coincide al primer intento                                      | `status=MATCH`, `capture_attempts=1`, `mismatch_attempts=0`                                             |
+| `verify_move` con falla de captura transitoria (1-2 veces), luego válida                             | Reintenta dentro de `max_capture_retries`, éxito final, `capture_attempts` refleja los intentos         |
+| `verify_move` con falla de captura persistente                                                       | `VerificationCaptureError` tras agotar `max_capture_retries`                                            |
+| `verify_move` con discrepancia transitoria, luego coincide en recaptura                              | `status=MATCH`, `mismatch_attempts > 0`, no se lanza excepción                                          |
+| `verify_move` con discrepancia persistente                                                           | `PhysicalStateMismatchError` tras agotar `max_mismatch_retries`, `result.mismatches` correcto           |
+| `verify_move` con frame_provider() lanzando VisionError (fallo de conexión), 1-2 veces, luego válido | Se trata igual que una falla de captura de Visión: reintenta dentro de max_capture_retries, éxito final |
+| `verify_move` con frame_provider() lanzando VisionError de forma persistente                         | VerificationCaptureError tras agotar max_capture_retries (antes: se escapaba sin control)               |
 
 ### 8.2 `test_verification_main.py`
 

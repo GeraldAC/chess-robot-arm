@@ -21,3 +21,6 @@ chess-model-yolov8m.pt
 
 # Chat Session
 sessions/
+
+# Frames Captures
+wifi_config.h

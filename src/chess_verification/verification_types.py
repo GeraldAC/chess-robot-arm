@@ -67,9 +67,11 @@ class VerificationError(Exception):
 
 
 class VerificationCaptureError(VerificationError):
-    """Se agotaron max_capture_retries intentos de process_frame sin
-    lograr una lectura válida (BoardNotFoundError o
-    LowConfidenceDetectionError persistentes)."""
+    """Se agotaron max_capture_retries intentos sin lograr una lectura
+    válida: BoardNotFoundError/LowConfidenceDetectionError persistentes
+    de process_frame, o un VisionError persistente al obtener el frame
+    (p. ej. fallo de conexión con la ESP32-CAM). Conserva la última
+    excepción de chess_vision como __cause__."""
 
 
 class PhysicalStateMismatchError(VerificationError):

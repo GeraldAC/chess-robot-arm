@@ -123,9 +123,6 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
   precondición de la que depende `chess_verification` (M9) para
   capturar una lectura confiable, no garantizada hoy por ningún módulo
   implementado (ver `M9_SPEC.md` §2.3, §7).
-- M10: protocolo de comunicación entre ESP32-CAM y la laptop (WiFi/HTTP
-  — no decidido aún). El protocolo laptop↔controlador del brazo ya
-  quedó resuelto en M8 (Serial/USB).
 
 ## 5. Decisiones arquitectónicas transversales
 
@@ -210,9 +207,6 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
 
 ## 7. Pendientes generales del proyecto
 
-- Definir protocolo de comunicación entre ESP32-CAM y la laptop (M1
-  → M10) — el protocolo laptop↔controlador del brazo ya quedó resuelto
-  en M8.
 - Definir política de color/`side_to_move` del robot para el primer
   movimiento de una partida (decisión de producto, no solo técnica).
 - Definir manejo de desincronización cuando Verificación (M9) detecte que

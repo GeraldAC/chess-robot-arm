@@ -483,7 +483,10 @@ de tablero como fixture, no solo datos sintéticos).
   `orientation.py` debe extenderse a las 4 rotaciones, no solo 0°/180°.
 - Latencia real del pipeline en CPU — no medida todavía.
 - Robustez ante iluminación variable (luz ambiente, sombra proyectada
-  por el brazo sobre el tablero durante su propio movimiento).
+  por el brazo sobre el tablero durante su propio movimiento)
+  [Descartado para v1 — el sistema opera en ambiente controlado
+  (buena iluminación ambiental, materiales estándar en buen estado).
+  Revaluar solo si el entorno de uso cambia.].
 - Firmware/lado-emisor de la ESP32-CAM (M1) — sigue fuera de alcance.
 
 ## 13. Ajustes durante la implementación

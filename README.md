@@ -27,7 +27,7 @@ explícitos y tipados.
 | #   | Módulo                       | Responsabilidad                                                     | Estado       |
 | --- | ---------------------------- | ------------------------------------------------------------------- | ------------ |
 | 0   | Calibración                  | Mapeo píxel ↔ casilla ↔ coordenada del brazo                        | Implementado |
-| 1   | Captura de imagen            | ESP32-CAM obtiene el frame y lo envía a la laptop                   | Pendiente    |
+| 1   | Captura de imagen            | ESP32-CAM obtiene el frame y lo envía a la laptop                   | Implementado |
 | 2   | Detección del tablero        | Localización de las 64 casillas (OpenCV clásico)                    | Implementado |
 | 3   | Clasificación de piezas      | Identificación de tipo/color por casilla (YOLOv8m pretrained)       | Implementado |
 | 4   | Estado del juego             | `chess.Board` autoritativo, inferencia de jugada humana, validación | Implementado |
@@ -47,6 +47,7 @@ Documentación detallada por subsistema:
 - `SPEC` — chess_kinematics (Módulo 7): cinemática inversa y trayectoria fina.
 - `SPEC` — chess_actuators (Módulo 8): protocolo Serial Host↔Arduino, calibración física de servos y ejecución de trayectoria.
 - `SPEC` — chess_verification (Módulo 9): comparación del estado físico verificado por Visión contra el estado esperado tras la jugada física del robot.
+- `SPEC` — chess_capture (Módulo 1): protocolo HTTP ESP32-CAM↔Laptop y firmware de captura.
 - `SPEC` general: alcance, contratos entre módulos y decisiones transversales.
 
 ## Hardware
@@ -72,7 +73,8 @@ chess-robot-arm/
 │   ├── chess_actuators/    # M8: control de actuadores, protocolo Serial
 │   └── chess_verification/ # M9: verificación post-movimiento vía Visión
 ├── firmware/
-│   └── chess_arm_controller/  # firmware Arduino (fuera de src/, no lo gestiona uv)
+│   ├── chess_arm_controller/    # firmware Arduino
+│   └── chess_capture_esp32cam/  # firmware ESP32-CAM
 ├── tests/
 │   ├── test_brain/
 │   ├── test_vision/
@@ -165,6 +167,12 @@ depender de la ESP32-CAM ni del brazo físico):
 
 ```powershell
 uv run chess-verification --image <ruta-imagen.jpg> --model src/chess_vision/models/chess-model-yolov8m.pt --expected-fen "<FEN esperado>"
+```
+
+Captura de frame:
+
+```powershell
+uv run chess-capture --url http://<ip-esp32-cam>/capture --output frame.jpg
 ```
 
 ## Pruebas

@@ -25,7 +25,7 @@ from chess_verification.verification_types import (
     VerificationStatus,
 )
 from chess_vision.pipeline import process_frame
-from chess_vision.vision_types import BoardNotFoundError, LowConfidenceDetectionError
+from chess_vision.vision_types import VisionError
 
 if TYPE_CHECKING:
     import numpy as np
@@ -60,12 +60,14 @@ def _capture_with_retries(
     side_to_move: Literal["w", "b"],
     config: VerificationConfig,
 ) -> tuple[VisionInput, int]:
-    """Reintenta process_frame hasta config.max_capture_retries veces
-    ante BoardNotFoundError / LowConfidenceDetectionError (fallas de
-    *captura*, no de estado — ver M9_SPEC.md §2.2). Retorna
-    (vision_input, intentos_consumidos). Lanza VerificationCaptureError
-    si se agotan los reintentos, conservando la última excepción de
-    chess_vision como __cause__."""
+    """Reintenta la obtención del frame y su lectura vía process_frame
+    hasta config.max_capture_retries veces ante cualquier falla de
+    *captura*: BoardNotFoundError o LowConfidenceDetectionError (de
+    process_frame), o un VisionError de frame_provider() — p. ej.
+    fetch_frame fallando por conexión con la ESP32-CAM. Retorna
+    (vision_input, intentos_consumidos). Lanza VerificationCaptureError si
+    se agotan los reintentos, conservando la última excepción como
+    __cause__."""
     last_error: Exception | None = None
     for attempt in range(1, config.max_capture_retries + 1):
         try:
@@ -78,7 +80,7 @@ def _capture_with_retries(
                 confidence_threshold=config.confidence_threshold,
             )
             return vision_input, attempt
-        except (BoardNotFoundError, LowConfidenceDetectionError) as exc:
+        except VisionError as exc:
             last_error = exc
             if attempt < config.max_capture_retries:
                 time.sleep(config.retry_backoff_s)
