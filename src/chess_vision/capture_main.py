@@ -42,7 +42,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def main() -> None:
+def main() -> int:
     args = build_arg_parser().parse_args()
 
     print(f"Solicitando frame a {args.url} (timeout={args.timeout}s)...")
@@ -51,7 +51,8 @@ def main() -> None:
         frame = fetch_frame(args.url, timeout=args.timeout)
     except VisionError as exc:
         print(f"[ERROR] fetch_frame falló: {exc}")
-        raise SystemExit(1) from exc
+        return 1
+
     elapsed = time.monotonic() - start
 
     height, width, channels = frame.shape
@@ -60,6 +61,8 @@ def main() -> None:
     cv2.imwrite(args.output, frame)
     print(f"Guardado en {args.output}")
 
+    return 0
+
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())
