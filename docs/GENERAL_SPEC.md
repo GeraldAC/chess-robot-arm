@@ -29,7 +29,7 @@ físicamente mediante un brazo robótico con pinza.
 | #   | Módulo                       | Responsabilidad                                                                                               | Estado                                                                                                         | Spec de referencia             |
 | --- | ---------------------------- | ------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------- | ------------------------------ |
 | 0   | Calibración                  | Mapeo píxel ↔ casilla ↔ coordenada del brazo                                                                  | **Implementado**                                                                                               | SPEC — chess_calibration (M0)  |
-| 1   | Captura de imagen            | ESP32-CAM obtiene el frame y lo envía a la laptop                                                             | Pendiente                                                                                                      | —                              |
+| 1   | Captura de imagen            | ESP32-CAM obtiene el frame y lo envía a la laptop                                                             | **Implementado** (SPEC + firmware de referencia listos; falta flashear/validar en hardware real)               | SPEC — chess_capture (M1)      |
 | 2   | Detección del tablero        | Localizar las 64 casillas en la imagen                                                                        | **Implementado** (detección clásica con OpenCV, sin ML — ver nota al final de esta sección)                    | SPEC — chess_vision (M2-3)     |
 | 3   | Clasificación de piezas      | Identificar tipo/color de pieza por casilla                                                                   | **Implementado** (modelo pretrained de terceros, sin entrenamiento propio — ver nota al final de esta sección) | SPEC — chess_vision (M2-3)     |
 | 4   | Estado del juego             | Mantener el `chess.Board` autoritativo, inferir la jugada humana desde la matriz de Visión, validar legalidad | **Implementado**                                                                                               | SPEC — chess_brain (M4-5)      |
@@ -100,7 +100,7 @@ físicamente mediante un brazo robótico con pinza.
   flujo explícita hacia el Orquestador — mismo patrón que
   `TrajectoryExecutionError` (M8).
 
-Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, **SPEC — chess_vision (Módulos 2-3)**, **SPEC — chess_planner (Módulo 6)**, **SPEC — chess_calibration (Módulo 0)**, **SPEC — chess_kinematics (Módulo 7)**, **SPEC — chess_actuators (Módulo 8)** y **SPEC — chess_verification (Módulo 9)**.
+Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, **SPEC — chess_vision (Módulos 2-3)**, **SPEC — chess_planner (Módulo 6)**, **SPEC — chess_calibration (Módulo 0)**, **SPEC — chess_kinematics (Módulo 7)**, **SPEC — chess_actuators (Módulo 8)**, **SPEC — chess_verification (Módulo 9)** y **SPEC — chess_capture (Módulo 1)**.
 
 ### 4.2 Pendientes de definir
 
