@@ -10,7 +10,6 @@
     <td><img src="https://img.shields.io/badge/chess-python--chess-769656?logo=chessdotcom&logoColor=white" alt="python-chess" /></td>
     <td><img src="https://img.shields.io/badge/engine-Stockfish-black?logo=stockfish&logoColor=white" alt="Stockfish" /></td>
     <td><img src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest" /></td>
-    <td><img src="https://img.shields.io/badge/status-en%20desarrollo-yellow" alt="Status" /></td>
     <td><img src="https://img.shields.io/badge/OS-Windows%2011-0078D6?logo=windows&logoColor=white" alt="Platform" /></td>
   </tr>
 </table>
