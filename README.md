@@ -1,19 +1,17 @@
 # Brazo Robótico para Ajedrez
 
-<!-- markdownlint-disable-next-line MD033 -->
-<div align="center">
-
-![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
-![uv](https://img.shields.io/badge/deps-uv-DE5FE9?logo=uv&logoColor=white)
-![OpenCV](https://img.shields.io/badge/vision-OpenCV-5C3EE8?logo=opencv&logoColor=white)
-![Ultralytics YOLOv8](https://img.shields.io/badge/model-YOLOv8m-00FFFF?logo=yolo&logoColor=black)
-![python-chess](https://img.shields.io/badge/chess-python--chess-769656?logo=chessdotcom&logoColor=white)
-![Stockfish](https://img.shields.io/badge/engine-Stockfish-black?logo=stockfish&logoColor=white)
-![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
-![Status](https://img.shields.io/badge/status-en%20desarrollo-yellow)
-![Platform](https://img.shields.io/badge/OS-Windows%2011-0078D6?logo=windows&logoColor=white)
-
-</div>
+<!-- markdownlint-disable MD033 -->
+<p align="left">
+  <img src="https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white" alt="Python" />
+  <img src="https://img.shields.io/badge/deps-uv-DE5FE9?logo=uv&logoColor=white" alt="uv" />
+  <img src="https://img.shields.io/badge/vision-OpenCV-5C3EE8?logo=opencv&logoColor=white" alt="OpenCV" />
+  <img src="https://img.shields.io/badge/model-YOLOv8m-00FFFF?logo=yolo&logoColor=black" alt="Ultralytics YOLOv8" />
+  <img src="https://img.shields.io/badge/chess-python--chess-769656?logo=chessdotcom&logoColor=white" alt="python-chess" />
+  <img src="https://img.shields.io/badge/engine-Stockfish-black?logo=stockfish&logoColor=white" alt="Stockfish" />
+  <img src="https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white" alt="pytest" />
+  <img src="https://img.shields.io/badge/status-en%20desarrollo-yellow" alt="Status" />
+  <img src="https://img.shields.io/badge/OS-Windows%2011-0078D6?logo=windows&logoColor=white" alt="Platform" />
+</p>
 
 ## Descripción
 
