@@ -191,9 +191,9 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
   las 64 casillas del tablero (no zonas) y sujeto a una precondición
   sobre la pose del brazo aún no garantizada por M6/M7. Ver SPEC —
   chess_verification (Módulo 9).
-- **Siguiente enfoque:** con M0 y M2-9 cubiertos (calibración física →
-  imagen → posición → jugada → plan físico simbólico → ángulos de
-  articulación → ejecución física sobre el brazo → verificación del
+- **Siguiente enfoque:** con M0-9 cubiertos (calibración física →
+  captura → imagen → posición → jugada → plan físico simbólico → ángulos
+  de articulación → ejecución física sobre el brazo → verificación del
   resultado), el cuello de botella pasa a ser el **Módulo 10
   (Orquestador)**, que debe: (a) coordinar el ciclo completo turno a
   turno entre M0/M2-9 ya implementados; (b) definir su política ante
@@ -202,8 +202,7 @@ Detalle completo de estos contratos en **SPEC — chess_brain (Módulos 4-5)**, 
   `TrajectoryExecutionError`, `CalibrationSessionNotFoundError`); y (c)
   garantizar, en conjunto con M6/M7, la pose de verificación fuera de
   cámara de la que depende M9 (ver SPEC — chess_verification, Módulo 9,
-  §2.3). Sigue pendiente además M1 (captura de imagen ESP32-CAM →
-  laptop).
+  §2.3).
 
 ## 7. Pendientes generales del proyecto
 

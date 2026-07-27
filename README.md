@@ -1,13 +1,13 @@
 # Brazo Robótico para Ajedrez
 
-![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white)
-![uv](https://img.shields.io/badge/deps-uv-DE5FE9?logo=uv&logoColor=white)
-![OpenCV](https://img.shields.io/badge/vision-OpenCV-5C3EE8?logo=opencv&logoColor=white)
-![Ultralytics YOLOv8](https://img.shields.io/badge/model-YOLOv8m-00FFFF?logo=yolo&logoColor=black)
-![python-chess](https://img.shields.io/badge/chess-python--chess-769656?logo=chessdotcom&logoColor=white)
-![Stockfish](https://img.shields.io/badge/engine-Stockfish-black?logo=stockfish&logoColor=white)
-![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white)
-![Status](https://img.shields.io/badge/status-en%20desarrollo-yellow)
+![Python](https://img.shields.io/badge/python-3.11-3776AB?logo=python&logoColor=white) \
+![uv](https://img.shields.io/badge/deps-uv-DE5FE9?logo=uv&logoColor=white) \
+![OpenCV](https://img.shields.io/badge/vision-OpenCV-5C3EE8?logo=opencv&logoColor=white) \
+![Ultralytics YOLOv8](https://img.shields.io/badge/model-YOLOv8m-00FFFF?logo=yolo&logoColor=black) \
+![python-chess](https://img.shields.io/badge/chess-python--chess-769656?logo=chessdotcom&logoColor=white) \
+![Stockfish](https://img.shields.io/badge/engine-Stockfish-black?logo=stockfish&logoColor=white) \
+![pytest](https://img.shields.io/badge/tests-pytest-0A9EDC?logo=pytest&logoColor=white) \
+![Status](https://img.shields.io/badge/status-en%20desarrollo-yellow) \
 ![Platform](https://img.shields.io/badge/OS-Windows%2011-0078D6?logo=windows&logoColor=white)
 
 ## Descripción
@@ -196,12 +196,11 @@ uv run pytest --cov
 
 ## Estado del proyecto
 
-Los módulos 0 y 2 a 9 (calibración, visión, motor de decisión,
+Los módulos 0 a 9 (calibración, visión, motor de decisión,
 planificación de movimiento, cinemática inversa, control de
 actuadores y verificación post-movimiento) están implementados y
-validados mediante simuladores y pruebas automatizadas. Los módulos 1
-y 10 (captura de imagen y orquestación) están pendientes de diseño e
-implementación.
+validados mediante simuladores y pruebas automatizadas. El módulo
+10 (orquestación) está pendientes de diseño e implementación.
 
 ### Limitaciones conocidas
 
