@@ -40,7 +40,7 @@ explícitos y tipados.
 | 7   | Cinemática inversa           | Coordenadas cartesianas → ángulos de articulaciones                 | Implementado |
 | 8   | Control de actuadores        | Ejecución de trayectoria y control de pinza                         | Implementado |
 | 9   | Verificación post-movimiento | Confirmación del estado físico contra el esperado                   | Implementado |
-| 10  | Orquestador / comunicación   | Coordinación del ciclo completo entre dispositivos                  | Pendiente    |
+| 10  | Orquestador / comunicación   | Coordinación del ciclo completo entre dispositivos                  | Implementado |
 
 Documentación detallada por subsistema:
 
@@ -52,6 +52,7 @@ Documentación detallada por subsistema:
 - `SPEC` — chess_actuators (Módulo 8): protocolo Serial Host↔Arduino, calibración física de servos y ejecución de trayectoria.
 - `SPEC` — chess_verification (Módulo 9): comparación del estado físico verificado por Visión contra el estado esperado tras la jugada física del robot.
 - `SPEC` — chess_capture (Módulo 1): protocolo HTTP ESP32-CAM↔Laptop y firmware de captura.
+- `SPEC` — chess_orchestrator (Módulo 10): Orquestación y comunicación.
 - `SPEC` general: alcance, contratos entre módulos y decisiones transversales.
 
 ## Hardware
@@ -200,11 +201,11 @@ uv run pytest --cov
 
 ## Estado del proyecto
 
-Los módulos 0 a 9 (calibración, visión, motor de decisión,
+Los módulos 0 a 10 (calibración, visión, motor de decisión,
 planificación de movimiento, cinemática inversa, control de
 actuadores y verificación post-movimiento) están implementados y
 validados mediante simuladores y pruebas automatizadas. El módulo
-10 (orquestación) está pendientes de diseño e implementación.
+10 (orquestación) está pendiente de prueba en entorno real.
 
 ### Limitaciones conocidas
 

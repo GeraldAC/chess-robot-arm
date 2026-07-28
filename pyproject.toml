@@ -31,6 +31,7 @@ chess-test-calibration = "pytest tests/test_calibration/ --cov=src/chess_calibra
 chess-test-kinematics = "pytest tests/test_kinematics/ --cov=src/chess_kinematics -v"
 chess-test-actuators = "pytest tests/test_actuators --cov=src/chess_actuators"
 chess-test-verification = "pytest tests/test_verification --cov=src/chess_verification"
+chess-test-orchestrator = "pytest tests/test_orchestrator/ --cov=src/chess_orchestrator -v"
 chess-test = "pytest tests/ --cov=src/ -v"
 
 [dependency-groups]
