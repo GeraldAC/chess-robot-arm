@@ -40,7 +40,7 @@ explícitos y tipados.
 | 7   | Cinemática inversa           | Coordenadas cartesianas → ángulos de articulaciones                 | Implementado |
 | 8   | Control de actuadores        | Ejecución de trayectoria y control de pinza                         | Implementado |
 | 9   | Verificación post-movimiento | Confirmación del estado físico contra el esperado                   | Implementado |
-| 10  | Orquestador / comunicación   | Coordinación del ciclo completo entre dispositivos                  | Pendiente    |
+| 10  | Orquestador / comunicación   | Coordinación del ciclo completo entre dispositivos                  | Implementado |
 
 Documentación detallada por subsistema:
 
@@ -52,6 +52,7 @@ Documentación detallada por subsistema:
 - `SPEC` — chess_actuators (Módulo 8): protocolo Serial Host↔Arduino, calibración física de servos y ejecución de trayectoria.
 - `SPEC` — chess_verification (Módulo 9): comparación del estado físico verificado por Visión contra el estado esperado tras la jugada física del robot.
 - `SPEC` — chess_capture (Módulo 1): protocolo HTTP ESP32-CAM↔Laptop y firmware de captura.
+- `SPEC` — chess_orchestrator (Módulo 10): modules integration.
 - `SPEC` general: alcance, contratos entre módulos y decisiones transversales.
 
 ## Hardware
@@ -75,7 +76,8 @@ chess-robot-arm/
 │   ├── chess_calibration/  # M0: calibración física del brazo
 │   ├── chess_kinematics/   # M7: cinemática inversa y trayectoria fina
 │   ├── chess_actuators/    # M8: control de actuadores, protocolo Serial
-│   └── chess_verification/ # M9: verificación post-movimiento vía Visión
+│   ├── chess_verification/ # M9: verificación post-movimiento vía Visión
+│   └── chess_orchestrator/ # M10: modules integration
 ├── firmware/
 │   ├── chess_arm_controller/    # firmware Arduino
 │   └── chess_capture_esp32cam/  # firmware ESP32-CAM
@@ -86,7 +88,8 @@ chess-robot-arm/
 │   ├── test_calibration/
 |   ├── test_kinematics/
 |   ├── test_actuators/
-|   └── test_verification/
+|   ├── test_verification/
+|   └── test_orchestrator/
 └── .gitignore
 ```
 
@@ -189,6 +192,7 @@ uv run poe chess-test-calibration
 uv run poe chess-test-kinematics
 uv run poe chess-test-actuators
 uv run poe chess-test-verification
+uv run poe chess-test-orchestrator
 uv run poe chess-test
 ```
 
@@ -200,11 +204,10 @@ uv run pytest --cov
 
 ## Estado del proyecto
 
-Los módulos 0 a 9 (calibración, visión, motor de decisión,
+Los módulos 0 a 10 (calibración, visión, motor de decisión,
 planificación de movimiento, cinemática inversa, control de
 actuadores y verificación post-movimiento) están implementados y
-validados mediante simuladores y pruebas automatizadas. El módulo
-10 (orquestación) está pendientes de diseño e implementación.
+validados mediante simuladores y pruebas automatizadas.
 
 ### Limitaciones conocidas
 
