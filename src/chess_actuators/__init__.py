@@ -3,6 +3,7 @@ from chess_actuators.actuator_calibration import (
     save_actuator_calibration,
 )
 from chess_actuators.actuator_driver import (
+    ActuatorDriver,
     SerialActuatorDriver,
     SimulatedActuatorDriver,
 )
@@ -27,6 +28,7 @@ __all__ = [
     "ActuatorCalibrationNotFoundError",
     "ActuatorConfig",
     "ActuatorConnectionError",
+    "ActuatorDriver",
     "ActuatorError",
     "ExecutionReport",
     "ExecutionStatus",

@@ -8,13 +8,13 @@ Antes de integrar contra el código real, estos tests deben re-ejecutarse
 sustituyendo los fakes por los paquetes reales (mismos nombres de import,
 por diseño)."""
 
-import sys
-from pathlib import Path
+# import sys
+# from pathlib import Path
 
-_ROOT = Path(__file__).resolve().parent.parent
-_FAKES = _ROOT / "tests" / "fakes"
-_SRC = _ROOT / "src"
+# _ROOT = Path(__file__).resolve().parent.parent
+# _FAKES = _ROOT / "tests" / "test_orchestrator" / "fakes"
+# _SRC = _ROOT / "src"
 
-for path in (_FAKES, _SRC):
-    if str(path) not in sys.path:
-        sys.path.insert(0, str(path))
+# for path in (_FAKES, _SRC):
+#     if str(path) not in sys.path:
+#         sys.path.insert(0, str(path))

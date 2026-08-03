@@ -7,11 +7,6 @@ import dataclasses
 
 import pytest
 
-import chess_actuators as fake_actuators
-import chess_brain as fake_brain
-import chess_calibration as fake_calibration
-import chess_kinematics as fake_kinematics
-import chess_verification as fake_verification
 from chess_orchestrator import (
     bootstrap_session,
     play_turn_engine,
@@ -25,9 +20,14 @@ from chess_orchestrator.orchestrator_types import (
     SessionBootstrapError,
     SessionConfig,
 )
-from chess_vision import camera_capture as fake_camera_capture
-from chess_vision import pipeline as fake_pipeline
 from chess_vision.vision_types import BoardNotFoundError
+from test_orchestrator.fakes import chess_actuators as fake_actuators
+from test_orchestrator.fakes import chess_brain as fake_brain
+from test_orchestrator.fakes import chess_calibration as fake_calibration
+from test_orchestrator.fakes import chess_kinematics as fake_kinematics
+from test_orchestrator.fakes import chess_verification as fake_verification
+from test_orchestrator.fakes.chess_vision import camera_capture as fake_camera_capture
+from test_orchestrator.fakes.chess_vision import pipeline as fake_pipeline
 
 CALIBRATION_PATH = "calibration_session.json"
 JOINT_MAP_PATH = "joint_map_session.json"
@@ -61,6 +61,7 @@ def _base_config(robot_color: str = "b") -> SessionConfig:
         piece_model_path="fake-model.pt",
         stockfish_path="/usr/bin/fake-stockfish",
         serial_port=None,  # SimulatedActuatorDriver
+        actuator_config=fake_actuators.ActuatorConfig,
     )
 
 
