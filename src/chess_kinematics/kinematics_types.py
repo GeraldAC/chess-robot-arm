@@ -1,7 +1,4 @@
-"""Contratos de datos de chess_kinematics (M7).
-
-Ver M7_SPEC.md §3 para el detalle de cada decisión de diseño.
-"""
+"""Contratos de datos de chess_kinematics (M7)."""
 
 from __future__ import annotations
 
@@ -92,9 +89,8 @@ JointMap = dict[Location, LocationSolution]
 class DEConfig:
     """Parámetros de differential_evolution_ik.
 
-    Valores por defecto: los del notebook original
-    (chess_robot_arm_dk_ik.py). Ajustar requiere revalidar tiempos de
-    cómputo de build_joint_map (ver M7_SPEC.md §2.1 y §7).
+    Valores por defecto. Ajustar requiere revalidar tiempos de
+    cómputo de build_joint_map.
     """
 
     NP: int = 150
@@ -110,15 +106,15 @@ class DEConfig:
 # Tolerancia de posición aceptada para considerar una solución IK válida,
 # en mm. Distinta de DEConfig.tol (umbral de PARADA del algoritmo, en
 # unidades de la función de costo combinada).
-POSITION_TOLERANCE_MM: float = 2.0  # ⚠️ placeholder, ver M7_SPEC.md §7
+POSITION_TOLERANCE_MM: float = 2.0  # PLACEHOLDER
 
 # Pasos de inclinación a reintentar si la verticalidad estricta no
 # converge, en grados respecto a la vertical.
 TILT_RETRY_STEPS_DEG: tuple[float, ...] = (0.0, 10.0, 20.0, 30.0)
-MAX_TILT_DEG: float = 30.0  # ⚠️ placeholder, ver M7_SPEC.md §7
+MAX_TILT_DEG: float = 30.0  # PLACEHOLDER
 
 # Altura de tránsito por encima de la altura real de la pieza/zona, en mm.
-SAFE_TRAVEL_HEIGHT_MM: float = 80.0  # ⚠️ PLACEHOLDER — medir con set real
+SAFE_TRAVEL_HEIGHT_MM: float = 80.0  # PLACEHOLDER — medir con set real
 
 
 # ---------------------------------------------------------------------------

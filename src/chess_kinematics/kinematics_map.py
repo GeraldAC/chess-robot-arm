@@ -2,7 +2,7 @@
 
 build_joint_map se ejecuta UNA VEZ por sesión de juego, inmediatamente
 después de M0 (chess_calibration) y antes de que el Orquestador (M10)
-arranque el ciclo de partida — ver M7_SPEC.md §2.1 y §4.2.
+arranque el ciclo de partida.
 """
 
 from __future__ import annotations
@@ -14,18 +14,18 @@ from pathlib import Path
 from chess_calibration.calibration_types import ArmPoint, CalibrationMap, Location
 from chess_kinematics.kinematics_ik import solve_ik
 from chess_kinematics.kinematics_types import (
+    POSITION_TOLERANCE_MM,
+    SAFE_TRAVEL_HEIGHT_MM,
+    TILT_RETRY_STEPS_DEG,
     DEConfig,
     JointAngles,
     JointMap,
     JointMapSessionNotFoundError,
     LocationSolution,
-    POSITION_TOLERANCE_MM,
-    SAFE_TRAVEL_HEIGHT_MM,
-    TILT_RETRY_STEPS_DEG,
     UnreachableLocationError,
 )
 
-EXPECTED_LOCATION_COUNT = 68  # 64 casillas + 4 zonas, ver M0_SPEC.md §5.1
+EXPECTED_LOCATION_COUNT = 68  # 64 casillas + 4 zonas
 
 
 def _solve_with_retries(
@@ -56,7 +56,7 @@ def solve_location(
     location: Location,
     point: ArmPoint,
     safe_travel_height_mm: float = SAFE_TRAVEL_HEIGHT_MM,
-    de_config: DEConfig = DEConfig(),
+    de_config: DEConfig | None = None,
     position_tolerance_mm: float = POSITION_TOLERANCE_MM,
     tilt_steps_deg: tuple[float, ...] = TILT_RETRY_STEPS_DEG,
 ) -> LocationSolution:
@@ -65,6 +65,9 @@ def solve_location(
     Lanza UnreachableLocationError si alguna de las dos (grasp o
     transit) no converge en ninguna inclinación probada.
     """
+    if de_config is None:
+        de_config = DEConfig()
+
     grasp_angles, grasp_relaxed = _solve_with_retries(
         location, point, de_config, position_tolerance_mm, tilt_steps_deg
     )
@@ -86,19 +89,21 @@ def solve_location(
 def build_joint_map(
     calibration_map: CalibrationMap,
     safe_travel_height_mm: float = SAFE_TRAVEL_HEIGHT_MM,
-    de_config: DEConfig = DEConfig(),
+    de_config: DEConfig | None = None,
     position_tolerance_mm: float = POSITION_TOLERANCE_MM,
     tilt_steps_deg: tuple[float, ...] = TILT_RETRY_STEPS_DEG,
 ) -> JointMap:
     """Resuelve IK para las 68 Locations de calibration_map.
 
-    Se ejecuta UNA VEZ por sesión de juego (ver M7_SPEC.md §2.1). Tiempo
-    esperado: del orden de minutos en el hardware del BOM — aceptable
+    Se ejecuta UNA VEZ por sesión de juego. Tiempo
+    esperado: del orden de minutos — aceptable
     por ser un paso de preparación de sesión, no de tiempo real de
     juego. Los 68 problemas de IK son independientes entre sí y
-    paralelizables si el tiempo real resulta impráctico (ver
-    M7_SPEC.md §7, no implementado en v1).
+    paralelizables si el tiempo real resulta impráctico.
     """
+    if de_config is None:
+        de_config = DEConfig()
+
     joint_map: JointMap = {}
     for location, point in calibration_map.items():
         joint_map[location] = solve_location(
@@ -158,11 +163,15 @@ def load_joint_map_session(
     try:
         raw = json.loads(file_path.read_text())
     except json.JSONDecodeError as exc:
-        raise JointMapSessionNotFoundError(f"Archivo de sesión inválido: {path}") from exc
+        raise JointMapSessionNotFoundError(
+            f"Archivo de sesión inválido: {path}"
+        ) from exc
 
     if len(raw) < expected_location_count:
         raise JointMapSessionNotFoundError(
             f"Sesión incompleta en {path}: {len(raw)} < {expected_location_count} claves."
         )
 
-    return {location: _location_solution_from_dict(data) for location, data in raw.items()}
+    return {
+        location: _location_solution_from_dict(data) for location, data in raw.items()
+    }

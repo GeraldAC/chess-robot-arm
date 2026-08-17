@@ -1,7 +1,10 @@
-"""chess_vision.camera_capture — lado receptor (laptop) de M1.
+"""Bridge de captura HTTP para M1 dentro de chess_vision.
 
-El firmware/lado-emisor de la ESP32-CAM queda fuera de alcance; este
-módulo solo asume que existe un endpoint HTTP que devuelve un JPEG.
+Mantiene compatibilidad con el contrato de integración esperado por la suite
+(
+    patch("chess_vision.camera_capture.requests.get")
+    y `from chess_vision.camera_capture import fetch_frame`
+), reutilizando la misma lógica que en chess_capture.camera_capture.
 """
 
 from __future__ import annotations
@@ -14,11 +17,7 @@ from chess_vision.vision_types import RawFrame, VisionError
 
 
 def fetch_frame(esp32_cam_url: str, timeout: float = 5.0) -> RawFrame:
-    """Descarga un frame JPEG desde el endpoint HTTP de la ESP32-CAM y
-    lo decodifica a RawFrame (BGR, cv2.imdecode).
-
-    Lanza VisionError si falla la conexión o la decodificación.
-    """
+    """Descarga un frame JPEG desde el endpoint HTTP de la ESP32-CAM."""
     try:
         response = requests.get(esp32_cam_url, timeout=timeout)
         response.raise_for_status()
@@ -36,3 +35,6 @@ def fetch_frame(esp32_cam_url: str, timeout: float = 5.0) -> RawFrame:
         )
 
     return frame
+
+
+__all__ = ["fetch_frame", "VisionError"]

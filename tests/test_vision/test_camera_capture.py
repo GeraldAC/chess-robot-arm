@@ -14,7 +14,7 @@ import numpy as np
 import pytest
 import requests
 
-from chess_vision.camera_capture import fetch_frame
+from chess_capture.camera_capture import fetch_frame
 from chess_vision.vision_types import VisionError
 
 FAKE_URL = "http://192.168.1.50/capture"

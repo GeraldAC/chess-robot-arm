@@ -1,0 +1,46 @@
+# Calibración avanzada de ejemplo para pruebas de actuadores.
+# Valores conservadores y compatibles con la geometría DH del módulo M7.
+# NO son valores medidos del hardware real; sirven para pruebas de integración y demostración.
+joints:
+  q1:
+    channel: 0
+    pulse_min_us: 500
+    pulse_max_us: 2400
+    angle_min_deg: -90.0
+    angle_max_deg: 90.0
+    reversed: false
+  q2:
+    channel: 1
+    pulse_min_us: 550
+    pulse_max_us: 2350
+    angle_min_deg: -90.0
+    angle_max_deg: 90.0
+    reversed: false
+  q3:
+    channel: 2
+    pulse_min_us: 600
+    pulse_max_us: 2300
+    angle_min_deg: -90.0
+    angle_max_deg: 90.0
+    reversed: true
+  q4:
+    channel: 3
+    pulse_min_us: 500
+    pulse_max_us: 2500
+    angle_min_deg: -90.0
+    angle_max_deg: 90.0
+    reversed: false
+  q5:
+    channel: 4
+    pulse_min_us: 550
+    pulse_max_us: 2450
+    angle_min_deg: -90.0
+    angle_max_deg: 90.0
+    reversed: false
+
+gripper:
+  channel: 5
+  pulse_open_us: 1500
+  pulse_closed_us: 900
+
+pwm_frequency_hz: 50.0

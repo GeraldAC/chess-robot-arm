@@ -68,7 +68,7 @@ def _piece_detections_for_standard_start(grid):
 
 
 def test_calibrate_orientation_identity():
-    _, grid = locate_board(FRAME)
+    _, grid = locate_board(FRAME, plot=False)
     piece_dets, names = _piece_detections_for_standard_start(grid)
     piece_model = FakeYOLOModel(piece_dets, names=names)
 
@@ -78,7 +78,7 @@ def test_calibrate_orientation_identity():
 
 
 def test_process_frame_returns_valid_vision_input():
-    _, grid = locate_board(FRAME)
+    _, grid = locate_board(FRAME, plot=False)
     piece_dets, names = _piece_detections_for_standard_start(grid)
     piece_model = FakeYOLOModel(piece_dets, names=names)
 
@@ -94,9 +94,9 @@ def test_process_frame_returns_valid_vision_input():
 
 
 def test_process_frame_raises_on_low_confidence():
-    _, grid = locate_board(FRAME)
+    _, grid = locate_board(FRAME, plot=False)
     piece_dets, names = _piece_detections_for_standard_start(grid)
-    conf, cls_id, bbox = piece_dets[0]
+    _, cls_id, bbox = piece_dets[0]
     piece_dets[0] = (0.2, cls_id, bbox)  # por debajo del umbral de negocio (0.5)
     piece_model = FakeYOLOModel(piece_dets, names=names)
 

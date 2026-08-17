@@ -132,6 +132,32 @@ A diferencia de la sesión de calibración de M0, este archivo no se
 regenera por partida: es una propiedad del hardware del brazo (ver
 `M8_SPEC.md` §2.4).
 
+`pyproject.toml` — fragmento relevante:
+
+```toml
+[project]
+name = "chess-robot-arm"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = [
+    "chess>=1.11.2",
+    "dill>=0.4.1",
+    "numpy>=2.5.1",
+    "opencv-python>=5.0.0.93",
+    "pyserial>=3.5",
+    "pyyaml>=6.0.3",
+    "requests>=2.34.2",
+    "ultralytics>=8.4.92",
+]
+
+[dependency-groups]
+dev = [
+    "poethepoet>=0.46.0",
+    "pytest>=9.1.1",
+    "pytest-cov>=7.1.0",
+]
+```
+
 ## Uso
 
 Jugar una partida completa contra Stockfish desde terminal (sin
@@ -176,7 +202,7 @@ uv run chess-verification --image <ruta-imagen.jpg> --model src/chess_vision/mod
 Captura de frame:
 
 ```powershell
-uv run chess-capture --url http://<ip-esp32-cam>/capture --output frame.jpg
+uv run chess-capture --url http://<ip>/capture
 ```
 
 ## Pruebas

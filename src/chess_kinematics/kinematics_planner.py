@@ -1,9 +1,8 @@
 """Traducción de PhysicalPlan (M6) + JointMap a ArmTrajectory (M7).
 
-plan_trajectory es el contrato de salida hacia M8 (resuelve el pendiente
-de GENERAL_SPEC.md §4.2: "M7 → M8: formato de ángulos de articulación /
-trayectoria"). NO invoca IK: solo consulta el JointMap ya resuelto por
-kinematics_map.build_joint_map — ver M7_SPEC.md §4.3.
+plan_trajectory es el contrato de salida hacia M8. NO invoca IK:
+solo consulta el JointMap ya resuelto por
+kinematics_map.build_joint_map.
 """
 
 from __future__ import annotations

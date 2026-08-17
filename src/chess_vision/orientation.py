@@ -4,7 +4,7 @@
 Se usa una única vez por partida (con el tablero en posición
 inicial); el resultado se cachea por el llamador para el resto de la
 partida. Supuesto vigente: la cámara no queda rotada ~90° entre
-remontajes — solo se contemplan 0°/180° (ver Pendiente §8 del SPEC).
+remontajes — solo se contemplan 0°/180°.
 """
 
 from __future__ import annotations

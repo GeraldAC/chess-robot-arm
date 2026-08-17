@@ -10,13 +10,8 @@ de la comunidad) e imprime en consola, de forma clara:
     4. La SALIDA exacta: el VisionInput final, con la posición de las
        piezas ya mapeada a casillas.
 
-No depende de Vision real (ESP32-CAM) ni del brazo — es la
-contraparte de M2/M3 al `vision_main.py` de chess_brain (M4/M5).
-
 Uso:
-    python vision_main.py --image test_tablero.jpg --model models/chess-model-yolov8m.pt
-    python vision_main.py --image test_tablero.jpg --model models/chess-model-yolov8m.pt --calibrate
-    uv run python ./src/chess_vision/vision_main.py --image ./tests/test_vision/fixtures/sample_frames/test_tablero.jpeg --model ./src/chess_vision/models/chess-model-yolov8m.pt
+    uv run chess-vision --image test_tablero.jpg --model models/chess-model-yolov8m.pt
 """
 
 from __future__ import annotations
@@ -36,7 +31,6 @@ from chess_vision.vision_types import (
     LowConfidenceDetectionError,
     VisionError,
 )
-from chess_vision.vision_visualizer import plot_board_grid, plot_piece_detections
 
 _SEP = "=" * 70
 
@@ -64,7 +58,7 @@ def _parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument(
         "--calibrate", action="store_true", help="Resuelve orientación automáticamente."
     )
-    parser.add_argument("--confidence-threshold", type=float, default=0.5)
+    parser.add_argument("--confidence-threshold", type=float, default=0.25)
     parser.add_argument(
         "--plot",
         action="store_true",
@@ -88,7 +82,7 @@ def _render_ascii_board(board_matrix: list[list[str | None]]) -> str:
     return "\n".join(lines)
 
 
-def _load_piece_model(model_path: str):
+def _load_model(model_path: str):
     try:
         from ultralytics import YOLO
     except ImportError:
@@ -131,13 +125,14 @@ def run() -> int:
     )
     print(f"  dtype:        {frame.dtype}")
 
-    piece_model = _load_piece_model(args.model)
+    piece_model = _load_model(args.model)
+
     print(f"  Modelo:       {args.model}")
 
     # --- [2] M2 — Detección del tablero --------------------------------
-    _print_header("[2] M2 — Detección del tablero (clásica, sin ML)")
+    _print_header("[2] M2 — Detección del tablero")
     try:
-        corners, grid = locate_board(frame)
+        corners, grid = locate_board(frame=frame, plot=False)
     except BoardNotFoundError as exc:
         print(f"ERROR (BoardNotFoundError): {exc}")
         return 1
@@ -152,8 +147,8 @@ def run() -> int:
     )
 
     # --- VISUALIZACIÓN M2: Tablero y Grilla ---
-    if args.plot:
-        plot_board_grid(frame, corners, grid)
+    # if args.plot:
+    #     plot_board_grid(frame, corners, grid)
 
     # --- [3] M3 — Detección de piezas ----------------------------------
     _print_header("[3] M3 — Detección de piezas")
@@ -170,8 +165,8 @@ def run() -> int:
     )
 
     # --- VISUALIZACIÓN M3: Detección de Piezas ---
-    if args.plot:
-        plot_piece_detections(frame, raw_detections)
+    # if args.plot:
+    #     plot_piece_detections(frame, raw_detections)
 
     # --- [4] SALIDA — VisionInput ---------------------------------------
     _print_header("[4] SALIDA — VisionInput")

@@ -1,52 +1,34 @@
 # SPEC — chess_calibration: Calibración (M0)
 
-> **Estado: implementado, 28/28 tests pasando, ~98% cobertura.** Ver §11
-> para el detalle de pruebas. Depende de decisiones de producto tomadas
-> explícitamente para este SPEC: calibración por **medición manual**,
-> **recalibración una vez por sesión de juego** (no montaje fijo
-> permanente), y las 4 zonas físicas nuevas se definen **como parte de
-> este módulo**, no antes.
-
 ## 1. Alcance
 
 Este documento cubre:
 
 - **`calibration_types.py`** (contratos internos de `chess_calibration`)
 - **`calibration_geometry.py`** (interpolación y validación geométrica)
-- **`calibration_io.py`** (lectura de medición manual, construcción y
-  persistencia del `CalibrationMap`)
-- **`calibration_main.py`** (CLI de producto funcional, una ejecución por
-  sesión de juego)
+- **`calibration_io.py`** (lectura de medición manual, construcción y persistencia del `CalibrationMap`)
+- **`calibration_main.py`** (CLI de producto funcional, una ejecución por sesión de juego)
 - **`__init__.py`** (superficie pública del paquete)
 
 Arquitectura: módulo Python (`chess_calibration`) importado por el
-orquestador, mismo proceso, mismo criterio YAGNI que `chess_brain`,
-`chess_vision` y `chess_planner`. `chess_calibration` depende de
-`chess_planner.movement_types.Zone` (reutiliza el enum de zonas ya
-definido, en vez de duplicarlo) — dependencia unidireccional, sin
-importar nada de `chess_vision` ni `chess_brain`.
+orquestador, mismo proceso, mismo criterio YAGNI aplicado otros módulos. `chess_calibration` depende de
+`chess_planner.movement_types.Zone` — dependencia unidireccional.
 
-**Lo que este módulo NO hace** (aclaración de alcance, mismo espíritu que
-§1 de `M6_SPEC.md`): M0 no mueve el brazo, no lee ángulos de servo, y no
+**Lo que este módulo NO hace**: M0 no mueve el brazo, no lee ángulos de servo, y no
 calcula cinemática inversa. Solo produce un mapa estático
 `Location -> coordenada cartesiana del brazo`, a partir de medición física
 manual. La resolución de ese mapa a ángulos de articulación es
-responsabilidad de M7 (Cinemática Inversa), que queda fuera de este SPEC.
+responsabilidad de M7 (Cinemática Inversa).
 
 ## 2. Enfoque técnico
 
-El README describe la responsabilidad de M0 como "mapeo píxel ↔ casilla ↔
+Se describe la responsabilidad de M0 como "mapeo píxel ↔ casilla ↔
 coordenada del brazo". El tramo **píxel ↔ casilla** ya está resuelto por M2
 (`compute_square_grid` + `square_mapper.py`). Lo que falta, y lo único que
 cubre este SPEC, es **casilla/zona ↔ coordenada del brazo**.
 
 - **Método de calibración: medición manual** (regla/calibre), no
-  "teach mode" ni hand-eye calibration por cámara. Motivo: los servos
-  MG996R del BOM no tienen feedback de posición, y M7/M8 (cinemática
-  inversa, control de actuadores) todavía no existen — cualquier enfoque
-  que dependa de mover el brazo para calibrar invierte el orden de
-  dependencias del proyecto. Ver §9 para el detalle de las alternativas
-  descartadas.
+  "teach mode" ni hand-eye calibration por cámara.
 - **Geometría del tablero:** se miden las 4 casillas-esquina (`a1`, `a8`,
   `h1`, `h8`) por su **centro**, no el borde físico del tablero. Con esos
   4 puntos 3D se interpola el resto de las 64 casillas mediante
@@ -59,9 +41,8 @@ cubre este SPEC, es **casilla/zona ↔ coordenada del brazo**.
   requerir un tipo de dato distinto.
 - **Zonas nuevas** (`DISCARD_WHITE/BLACK`, `SPARE_WHITE/BLACK`): no forman
   parte de la grilla 8x8, así que cada una se mide como **un único punto**
-  (no se interpola) — consistente con `BOM.md` §5, que ya especifica que
-  el descarte es por caída en bandeja, sin necesidad de posicionamiento
-  fino.
+  (no se interpola), que ya especifica que el descarte es por caída en bandeja,
+  sin necesidad de posicionamiento fino.
 - **Recalibración por sesión:** dado que tablero/brazo pueden moverse
   entre partidas (decisión de producto), M0 se ejecuta **una vez al
   inicio de cada sesión de juego**, antes de que el Orquestador (M10)
@@ -83,20 +64,19 @@ cubre este SPEC, es **casilla/zona ↔ coordenada del brazo**.
 
 Esta convención debe respetarse al medir; no la valida el software (no
 hay forma de verificar desde una regla que el usuario alineó bien los
-ejes). Ver protocolo en §4.
+ejes).
 
-## 4. Protocolo de calibración física (procedimiento, no código)
+## 4. Protocolo de calibración física
 
 1. Con el tablero y las 4 zonas ya colocadas en su posición de juego,
    ubica físicamente el origen y los ejes definidos en §3.
 2. Mide `(x, y, z)` del **centro** de las casillas `a1`, `a8`, `h1`, `h8`.
 3. Mide `(x, y, z)` del centro de cada una de las 4 zonas físicas
    (`DISCARD_WHITE`, `DISCARD_BLACK`, `SPARE_WHITE`, `SPARE_BLACK`),
-   ubicadas dentro del radio de alcance de ~355 mm del brazo (`BOM.md`
-   §3).
+   ubicadas dentro del radio de alcance de ~355 mm del brazo.
 4. Registra los 8 puntos en el archivo YAML de entrada (§6.1).
 5. Ejecuta `calibration_main.py` (§6.4). Si la geometría medida es
-   inconsistente (ver `validate_board_geometry`, §6.2), el programa
+   inconsistente (`validate_board_geometry`, §6.2), el programa
    informa el error en vez de generar un mapa incorrecto.
 6. Repite este proceso al inicio de cada sesión de juego en la que el
    tablero, las zonas o el brazo hayan podido moverse.
@@ -226,12 +206,12 @@ orientación de imagen.
 
 **Argumentos:**
 
-| Argumento          | Requerido | Default                    | Descripción                                                                                           |
-| ------------------ | --------- | -------------------------- | ----------------------------------------------------------------------------------------------------- |
-| `--input`          | Sí        | —                          | Ruta al YAML con los 8 puntos medidos (§7)                                                            |
-| `--square-size-mm` | Sí        | —                          | Tamaño real de casilla del tablero del usuario. Sin default: depende del set físico, no debe asumirse |
-| `--tolerance-mm`   | No        | `5.0`                      | Tolerancia de `validate_board_geometry`                                                               |
-| `--output`         | No        | `calibration_session.json` | Dónde guardar el `CalibrationMap` resuelto                                                            |
+| Argumento          | Requerido | Default                    | Descripción                                                                         |
+| ------------------ | --------- | -------------------------- | ----------------------------------------------------------------------------------- |
+| `--input`          | Sí        | —                          | Ruta al YAML con los 8 puntos medidos (§7)                                          |
+| `--square-size-mm` | Sí        | —                          | Tamaño real de casilla del tablero del usuario. Sin default: depende del set físico |
+| `--tolerance-mm`   | No        | `5.0`                      | Tolerancia de `validate_board_geometry`                                             |
+| `--output`         | No        | `calibration_session.json` | Dónde guardar el `CalibrationMap` resuelto                                          |
 
 **Salida impresa:** los 4 corners y las 4 zonas leídos → resultado de la
 validación de geometría → resumen del `CalibrationMap` (68 entradas,
@@ -256,22 +236,23 @@ el futuro Orquestador (M10) deberían asumir estable.
 ## 7. Formato del archivo de entrada (`--input`)
 
 ```yaml
-# Las zonas se concentran en los tramos laterales medios del tablero.
-# Flanco Izquierdo: Asignado a las piezas Negras (SPARE_BLACK y DISCARD_BLACK).
-# Flanco Derecho: Asignado a las piezas Blancas (DISCARD_WHITE y SPARE_WHITE).
+# Las zonas se concentran en los tramos laterales medios del tablero (se asume mano diestra).
+# Jugando como blancas:
+# - Flanco Izquierdo: Asignado a las piezas Negras (SPARE_BLACK y DISCARD_BLACK).
+# - Flanco Derecho: Asignado a las piezas Blancas (DISCARD_WHITE y SPARE_WHITE).
 # SPARE: Se ubican alineadas al sector del tablero hacia donde avanza cada bando a coronar.
 # DISCARD: Ocupan las posiciones laterales contiguas libres para retirar piezas capturadas.
 square_corners:
-  a1: { x_mm: 0.0, y_mm: 0.0, z_mm: 10.0 }
-  a8: { x_mm: 0.0, y_mm: 280.0, z_mm: 10.0 }
-  h1: { x_mm: 280.0, y_mm: 0.0, z_mm: 10.0 }
-  h8: { x_mm: 280.0, y_mm: 280.0, z_mm: 10.0 }
+  a1: { x_mm: 120.0, y_mm: -80.0, z_mm: 15.0 }
+  a8: { x_mm: 120.0, y_mm: 200.0, z_mm: 15.0 }
+  h1: { x_mm: 400.0, y_mm: -80.0, z_mm: 15.0 }
+  h8: { x_mm: 400.0, y_mm: 200.0, z_mm: 15.0 }
 
 zones:
-  DISCARD_WHITE: { x_mm: 360.0, y_mm: 80.0, z_mm: 40.0 }
-  SPARE_BLACK: { x_mm: -80.0, y_mm: 80.0, z_mm: 40.0 }
-  SPARE_WHITE: { x_mm: 360.0, y_mm: 200.0, z_mm: 40.0 }
-  DISCARD_BLACK: { x_mm: -80.0, y_mm: 200.0, z_mm: 40.0 }
+  DISCARD_WHITE: { x_mm: 60.0, y_mm: -120.0, z_mm: 40.0 }
+  DISCARD_BLACK: { x_mm: 460.0, y_mm: -120.0, z_mm: 40.0 }
+  SPARE_WHITE: { x_mm: 60.0, y_mm: 220.0, z_mm: 40.0 }
+  SPARE_BLACK: { x_mm: 460.0, y_mm: 220.0, z_mm: 40.0 }
 ```
 
 Los valores mostrados son de ejemplo, no medidos.
@@ -281,9 +262,6 @@ Los valores mostrados son de ejemplo, no medidos.
 ```structure
 chess-robot-arm/
 ├── src/
-│   ├── chess_brain/                   # M4-5 (implementado)
-│   ├── chess_vision/                  # M2-3 (implementado)
-│   ├── chess_planner/                 # M6 (implementado)
 │   └── chess_calibration/             # M0 (a implementar)
 │       ├── __init__.py
 │       ├── M0_SPEC.md
@@ -292,9 +270,6 @@ chess-robot-arm/
 │       ├── calibration_io.py           # load_calibration_input, build_calibration_map, save/load session
 │       └── calibration_main.py         # CLI de producto funcional
 └── tests/
-    ├── test_brain/
-    ├── test_vision/
-    ├── test_planner/
     └── test_calibration/
         ├── __init__.py
         ├── test_calibration_geometry.py
@@ -305,9 +280,7 @@ chess-robot-arm/
             └── sample_calibration.yaml   # entrada de ejemplo, geometría válida
 ```
 
-No se requieren dependencias nuevas más allá de un parser YAML
-(`uv add pyyaml`); el resto usa solo `dataclasses` y `json` de la
-librería estándar.
+No se requieren dependencias nuevas más allá de un parser YAML (`uv add pyyaml`)
 
 ## 9. Alternativas evaluadas y descartadas
 
@@ -322,10 +295,6 @@ librería estándar.
   este SPEC define cómo medirlas y representarlas, pero no decide dónde
   van — es una decisión física que toma quien arma el hardware, guiada
   por el protocolo de §4.
-- **Actualizar `BOM.md` §5** con las 4 zonas ya formalizadas por
-  `chess_planner` (M6) y con un instrumento de medición (calibre/regla)
-  como material explícito del proyecto, requerido por el método de
-  calibración elegido aquí.
 - **Validación de alcance físico:** sigue sin estar en
   `validate_board_geometry` (M0). En la práctica, `chess_kinematics`
   (M7) ya la detecta — como `UnreachableLocationError` al construir el

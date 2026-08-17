@@ -1,13 +1,6 @@
 """chess_vision.piece_classifier — M3: detección de piezas usando un
 modelo YOLO YA ENTRENADO por la comunidad (sin fine-tuning propio).
 
-v2: se adoptó el modelo pretrained de
-https://github.com/siromermer/Dynamic-Chess-Board-Piece-Extraction
-(YOLOv8m, 12 clases, nombrado "chess-model-yolov8m.pt"), base también
-de la app Chesspector (Google Play). No requiere dataset propio ni
-entrenamiento. Ver M2_M3_SPEC.md para instrucciones
-de descarga y la advertencia de licencia.
-
 Nota de diseño importante: la detección corre sobre la imagen
 ORIGINAL (sin deformar), no sobre una vista cenital. Deformar la
 imagen antes de detectar distorsiona la apariencia 3D de piezas
@@ -47,7 +40,7 @@ def detect_pieces(
     class_name_map: dict[str, str] | None = None,
 ) -> list[PieceDetection]:
     """Corre el modelo de piezas sobre `image` (la imagen ORIGINAL,
-    sin deformar — ver nota de diseño arriba). Retorna detecciones
+    sin deformar). Retorna detecciones
     crudas con su bbox en coordenadas de esa misma imagen; no asigna
     a casillas todavía (responsabilidad de square_mapper.py).
 
@@ -58,7 +51,7 @@ def detect_pieces(
     correcto — útil si en el futuro se reemplaza por un modelo propio
     entrenado directamente con esos nombres de clase).
 
-    Nota de diseño (heredada de v1, sigue vigente): `conf_threshold`
+    Nota de diseño: `conf_threshold`
     aquí es un filtro de uso directo del módulo. El pipeline
     (pipeline.py) lo usa con un umbral más bajo a propósito, dejando
     la decisión real de "esta casilla es confiable" para

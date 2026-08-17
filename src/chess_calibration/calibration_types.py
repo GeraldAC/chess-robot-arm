@@ -1,7 +1,4 @@
-"""Contratos internos de chess_calibration (M0).
-
-Ver M0_SPEC.md para el detalle de cada decisión de diseño.
-"""
+"""Contratos internos de chess_calibration (M0)."""
 
 from __future__ import annotations
 
@@ -31,7 +28,7 @@ class ArmPoint:
 class BoardCornersArm:
     """Centros medidos de las 4 casillas-esquina del tablero físico, en
     coordenadas del brazo. NO son el borde físico del tablero, sino el
-    centro de las casillas a1, a8, h1 y h8 (ver M0_SPEC.md §4)."""
+    centro de las casillas a1, a8, h1 y h8."""
 
     a1: ArmPoint
     a8: ArmPoint

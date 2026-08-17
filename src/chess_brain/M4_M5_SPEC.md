@@ -193,7 +193,7 @@ from chess_brain.game_state import board_to_matrix, matrices_equal
 from chess_brain.brain_types import EngineError, IllegalStateError, MoveResult, VisionInput
 ```
 
-Este es el único contrato que el Orquestador (futuro M10) debería asumir
+Este es el único contrato que el Orquestador (M10) debería asumir
 estable; el resto de funciones internas puede cambiar sin romper
 integración. `board_to_matrix` y `matrices_equal` se incorporan a esta superficie a
 partir de M9 (`chess_verification`), que los consume para comparar el
@@ -210,14 +210,14 @@ chess-robot-arm/
 │   └── chess_brain/
 │       ├── __init__.py
 │       ├── M4_M5_SPEC.md
-│       ├── decision_engine.py    # M5
+│       ├── decision_engine.py     # M5
 │       ├── display.py             # presentación en consola
-│       ├── game_state.py         # M4
+│       ├── game_state.py          # M4
 │       ├── io_adapter.py          # Entrada / Salida
-│       ├── brain_main.py                # CLI de producto funcional
-│       ├── brain_types.py               # VisionInput, MoveResult, excepciones
+│       ├── brain_main.py          # CLI de producto funcional
+│       ├── brain_types.py         # VisionInput, MoveResult, excepciones
 │       ├── vision_stub.py         # simulador de Visión
-│       └── engine_binaries/        # almacenamiento de stockfish.exe
+│       └── engine_binaries/       # almacenamiento de stockfish.exe
 │           └── stockfish.exe
 ├── tests/
 │   └── test_brain/
@@ -231,42 +231,12 @@ chess-robot-arm/
 └── .gitignore
 ```
 
-## 6. Setup del proyecto (Windows 11 + uv)
-
-```powershell
-uv init chess-robot-arm
-cd chess-robot-arm
-
-uv add chess
-uv add --dev pytest pytest-cov
-
-# Stockfish: descargar binario para Windows desde https://stockfishchess.org/download/
-# Colocar en una ruta conocida, ej: ./src/chess_brain/engine_binaries/stockfish.exe
-```
-
-`pyproject.toml` — fragmento relevante:
-
-```toml
-[project]
-name = "chess-robot-arm"
-version = "0.1.0"
-requires-python = ">=3.11"
-dependencies = [
-    "chess>=1.11.2",
-]
-
-[dependency-groups]
-dev = [
-    "pytest>=9.1.1",
-    "pytest-cov>=7.1.0",
-]
-```
+## 6. Setup del proyecto
 
 Ejecución:
 
 ```powershell
 uv run poe chess-test
-
 uv run chess-brain --stockfish-path "./src/chess_brain/engine_binaries/stockfish.exe" --human-color white --think-time 1.0
 ```
 
@@ -307,12 +277,8 @@ uv run chess-brain --stockfish-path "./src/chess_brain/engine_binaries/stockfish
 
 ## 8. Pendiente (fuera de alcance de este SPEC)
 
-- Verificar la suite de tests actual contra este contrato (no fue
-  compartida en esta revisión).
 - Cobertura de tests para `vision_stub.py`, `display.py` y los comandos
   de `brain_main.py` (hoy sin tests automatizados por ser CLI interactiva).
-- Definir contrato del módulo 6 (Planificación de Movimiento) consumiendo
-  `MoveResult`.
 - Definir política de color/`side_to_move` del robot para el primer
   movimiento del sistema completo (parcialmente resuelto aquí vía
   `--human-color`, pero es una decisión de producto para el sistema

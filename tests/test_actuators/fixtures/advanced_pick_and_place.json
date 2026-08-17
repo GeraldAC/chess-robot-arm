@@ -1,0 +1,62 @@
+[
+  {
+    "location": "a2",
+    "joint_angles": {
+      "q1_deg": 0,
+      "q2_deg": 5,
+      "q3_deg": 15,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "OPEN",
+    "kind": "TRANSIT"
+  },
+  {
+    "location": "a2",
+    "joint_angles": {
+      "q1_deg": 0,
+      "q2_deg": 20,
+      "q3_deg": 35,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "CLOSE",
+    "kind": "GRASP"
+  },
+  {
+    "location": "a4",
+    "joint_angles": {
+      "q1_deg": 12,
+      "q2_deg": 8,
+      "q3_deg": 20,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "HOLD",
+    "kind": "TRANSIT"
+  },
+  {
+    "location": "a4",
+    "joint_angles": {
+      "q1_deg": 12,
+      "q2_deg": 24,
+      "q3_deg": 40,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "OPEN",
+    "kind": "GRASP"
+  },
+  {
+    "location": "a4",
+    "joint_angles": {
+      "q1_deg": 8,
+      "q2_deg": 5,
+      "q3_deg": 15,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "HOLD",
+    "kind": "TRANSIT"
+  }
+]

@@ -1,7 +1,4 @@
-"""chess_kinematics — Módulo 7: Cinemática Inversa.
-
-Superficie pública. Ver M7_SPEC.md §4.4: este es el único contrato que
-M8 y el futuro Orquestador (M10) deberían asumir estable.
+"""chess_kinematics — Módulo 7: Cinemática Inversa. Superficie pública.
 
 Uso esperado por el Orquestador:
     1. build_joint_map(calibration_map)  — UNA VEZ por sesión, después de M0.
@@ -31,11 +28,6 @@ from chess_kinematics.kinematics_types import (
 )
 
 __all__ = [
-    "build_joint_map",
-    "save_joint_map_session",
-    "load_joint_map_session",
-    "solve_location",
-    "plan_trajectory",
     "ArmTrajectory",
     "ArmWaypoint",
     "DEConfig",
@@ -47,4 +39,9 @@ __all__ = [
     "LocationSolution",
     "UnreachableLocationError",
     "WaypointKind",
+    "build_joint_map",
+    "load_joint_map_session",
+    "plan_trajectory",
+    "save_joint_map_session",
+    "solve_location",
 ]

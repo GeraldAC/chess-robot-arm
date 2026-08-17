@@ -6,9 +6,6 @@ visualizando el tablero en ASCII, sin depender de Vision ni del brazo físico.
 Sirve como banco de pruebas end-to-end del contrato VisionInput -> MoveResult.
 
 Uso:
-    uv run chess-brain --stockfish-path /ruta/a/stockfish
-    uv run chess-brain --stockfish-path /ruta/a/stockfish --human-color black
-    uv run chess-brain --stockfish-path /ruta/a/stockfish --think-time 2.0
     uv run chess-brain --stockfish-path "./src/chess_brain/engine_binaries/stockfish.exe" --human-color white --think-time 1.0
 
 Comandos dentro de la partida:
@@ -108,18 +105,14 @@ def _human_turn_uci(board: chess.Board) -> tuple[chess.Move, chess.Board] | None
             .strip()
             .lower()
         )
-
         if raw == "quit":
             return None
-
         if raw == "board":
             print("\n" + render_board(board))
             continue
-
         if raw == "fen":
             print(f"FEN actual: {board.fen()}")
             continue
-
         if raw == "matrix":
             matrix = _read_manual_matrix()
             side_to_move = "w" if board.turn == chess.WHITE else "b"

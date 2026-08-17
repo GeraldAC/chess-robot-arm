@@ -4,9 +4,9 @@ Traduce un MoveResult (M4-5, jugada ya calculada y aplicada por el
 motor) en una secuencia ordenada de PieceTransfer: las acciones físicas
 necesarias para ejecutarla con el brazo robótico.
 
-Alcance (ver M6_SPEC.md §1): SOLO jugadas originadas por el motor (la
-respuesta de Stockfish). Las jugadas del humano ya se ejecutaron
-físicamente con su propia mano y no requieren planificación de M6.
+Alcance: SOLO jugadas originadas por el motor (la respuesta de Stockfish).
+Las jugadas del humano ya se ejecutaron físicamente con su propia mano y no
+requieren planificación de M6.
 """
 
 from __future__ import annotations
@@ -94,16 +94,12 @@ def plan_move(move_result: MoveResult, board_before: chess.Board) -> PhysicalPla
 
     if move_result.is_castle:
         return _plan_castle(move_result, color)
-
     if move_result.is_en_passant:
         return _plan_en_passant(move_result, color, opponent)
-
     if move_result.is_promotion:
         return _plan_promotion(move_result, color, opponent)
-
     if move_result.is_capture:
         return _plan_capture(move_result, color, opponent)
-
     return _plan_normal_move(move_result, color)
 
 
@@ -191,7 +187,7 @@ def _plan_promotion(
         )
 
     # El peón nunca "pasa" por to_square en el plan físico: va directo a
-    # descarte, evitando un transfer redundante (ver M6_SPEC.md §4.1).
+    # descarte, evitando un transfer redundante.
     plan.append(
         PieceTransfer(
             origin=move_result.from_square,

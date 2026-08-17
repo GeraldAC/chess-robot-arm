@@ -1,22 +1,11 @@
 # SPEC — chess_kinematics: Cinemática Inversa (M7)
 
-> **Estado: implementado, 21/21 tests pasando.** Depende de tres decisiones
-> de producto tomadas explícitamente para este SPEC: (1) el método de IK es
-> **Evolución Diferencial (DE)**, reutilizando el algoritmo del notebook
-> `chess_robot_arm_dk_ik.py` sin modificar su núcleo; (2) M7 es dueño de la
-> **trayectoria fina completa** (waypoints, altura segura, secuencia de
-> pinza), no solo de la IK punto a punto; (3) la orientación del efector es
-> **vertical por defecto, con relajación controlada** en ubicaciones límite
-> de alcance.
-
 ## 1. Alcance
 
 Este documento cubre:
 
 - **`kinematics_types.py`** (contratos internos de `chess_kinematics`)
-- **`kinematics_ik.py`** (DK/IK puros, adaptados del notebook — sin
-  plotting ni prints de progreso, que quedan fuera del contrato de
-  producto)
+- **`kinematics_ik.py`** (DK/IK)
 - **`kinematics_map.py`** (construcción y persistencia de `JointMap`:
   IK resuelta una vez por sesión para las 68 ubicaciones de M0)
 - **`kinematics_planner.py`** (traducción de `PhysicalPlan` (M6) +
@@ -31,15 +20,13 @@ proyecto. `chess_kinematics` depende de:
   los puntos a resolver.
 - `chess_planner` (`PhysicalPlan`, `PieceTransfer`, `Zone`) — de dónde
   viene la secuencia de movimientos a traducir.
-- `numpy` — ya usado en el notebook, sin dependencias nuevas.
 
 **Lo que este módulo NO hace:** M7 no controla servos, no genera señales
 PWM ni gestiona timing de ejecución real — eso es M8 (Control de
 Actuadores). M7 entrega una secuencia de configuraciones articulares ya
 resueltas y ordenadas; M8 decide cómo interpolar y ejecutar entre ellas.
 
-**Aclaración de alcance crítica** (mismo espíritu que M6_SPEC §1 y
-M0_SPEC §1): M7 tiene dos responsabilidades distintas que conviene no
+**Aclaración de alcance crítica**: M7 tiene dos responsabilidades distintas que conviene no
 confundir:
 
 1. **Resolver IK** (`kinematics_ik.py` + `kinematics_map.py`): dado un
@@ -55,18 +42,9 @@ confundir:
 
 ## 2. Enfoque técnico
 
-### 2.1 Por qué precomputar por sesión (y no por jugada)
+### 2.1 Precomputar por sesión (y no por jugada)
 
-El algoritmo DE del notebook (`NP=150`, `G_max=2000`, convergencia
-típica en cientos de generaciones) es correcto pero costoso en tiempo de
-cómputo y no determinístico entre corridas — dos corridas sobre el mismo
-punto objetivo pueden converger a configuraciones articulares distintas
-(aunque equivalentes en error). Para una partida de ajedrez esto es
-indeseable: no queremos que el brazo tome caminos distintos para la
-misma casilla en dos jugadas sucesivas, ni pagar varios segundos de DE
-en medio de una jugada.
-
-Solución adoptada: resolver IK **una sola vez por sesión**, para las 68
+Resolver IK **una sola vez por sesión**, para las 68
 ubicaciones de `CalibrationMap` × 2 variantes de altura (`grasp` y
 `transit`, ver §2.2) = hasta 136 problemas de IK, inmediatamente después
 de que M0 entrega su `CalibrationMap` y antes de que el Orquestador (M10)
@@ -83,10 +61,7 @@ sesión, igual que `CalibrationMap` en M0. Esto:
 
 ### 2.2 Altura segura de tránsito (`transit`) y colisión con otras piezas
 
-`M6_SPEC.md` §7 dejó pendiente "evitar colisión con otras piezas al
-pasar por encima del tablero", sin resolver si es responsabilidad de M7
-o M8. Este SPEC la resuelve así: para cada ubicación se calculan **dos**
-configuraciones articulares, no una:
+Para cada ubicación se calculan **dos** configuraciones articulares, no una:
 
 - **`grasp`**: en la altura real de la pieza/zona (`z_mm` tal cual viene
   de `CalibrationMap`).
@@ -101,11 +76,6 @@ necesitar modelar obstáculos por pieza — suficiente para un tablero
 donde todas las piezas están en un plano y su única variable relevante
 es la altura.
 
-> (!) `SAFE_TRAVEL_HEIGHT_MM` no puede fijarse a ciegas: depende de la
-> pieza más alta del set físico real (típicamente el Rey). Es un valor
-> **a medir**, no un dato de catálogo — ver §7 (Pendiente) y considerar
-> agregarlo al protocolo de medición de `M0_SPEC.md` §4.
-
 ### 2.3 Orientación: vertical con relajación controlada
 
 `CalibrationMap` (M0) solo da posición, no orientación — es una decisión
@@ -115,24 +85,19 @@ de M7 definir la pose objetivo completa. Se adopta:
   de la pinza alineado con -Z del mundo): toma cenital, consistente con
   que las piezas son simétricas y no requieren un ángulo de agarre
   particular.
-- **Error de orientación con invariancia de roll**: el `_orientation_error`
-  del notebook compara la matriz de rotación completa (3 grados de
-  libertad). Para este caso de uso eso es más estricto de lo necesario:
-  la pinza es simétrica sobre una pieza redonda, así que el giro de
-  muñeca (`q5`) es un grado de libertad libre que **no debería
-  penalizarse**. Se reemplaza por una métrica que solo compara la
-  dirección del eje de aproximación (2 DOF de orientación), ignorando
-  rotación alrededor de ese eje. Esto amplía el conjunto de soluciones
-  válidas frente al costo original del notebook, sin tocar el algoritmo
-  DE en sí.
+- **Error de orientación con invariancia de roll**: La pinza es simétrica
+  sobre una pieza redonda, así que el giro de muñeca (`q5`) es un grado de
+  libertad libre que **no debería penalizarse**. Se reemplaza por una métrica que
+  solo compara la dirección del eje de aproximación (2 DOF de orientación),
+  ignorando rotación alrededor de ese eje. Esto amplía el conjunto de soluciones
+  válidas, sin tocar el algoritmo DE en sí.
 - **Relajación en casos límite**: si ni `grasp` ni `transit` de una
   ubicación convergen dentro de tolerancia con verticalidad estricta
   (posible cerca del borde del alcance de 355 mm, dado que las
-  articulaciones están limitadas a ±90° y no a 180° completos — ver
-  `chess_robot_arm_dk_ik.py`), se reintenta permitiendo una inclinación
-  progresiva (ver tabla en §4.2) hasta un máximo configurable. Si ninguna
-  inclinación converge, se lanza `UnreachableLocationError` — **al
-  construir el `JointMap`**, no durante la partida.
+  articulaciones están limitadas a ±90° y no a 180° completos), se reintenta
+  permitiendo una inclinación progresiva hasta un máximo configurable. Si
+  ninguna inclinación converge, se lanza `UnreachableLocationError` —
+  **al construir el `JointMap`**, no durante la partida.
 
 ## 3. Contrato de datos
 
@@ -148,8 +113,7 @@ class JointAngles:
     """Ángulos de las 5 articulaciones activas, en grados, en el mismo
     orden y convención que JOINT_LIMITS_DEG del notebook. No incluye q6
     (pinza): el gripper es un actuador independiente, desacoplado de la
-    cinemática de posición (igual que en el notebook, donde q6 está
-    fijo y no participa en forward_kinematics)."""
+    cinemática de posición (donde q6 está fijo y no participa en forward_kinematics)."""
     q1_deg: float  # Base (yaw)
     q2_deg: float  # Hombro
     q3_deg: float  # Codo
@@ -200,13 +164,13 @@ JointMap = dict[Location, LocationSolution]
 @dataclass(frozen=True)
 class DEConfig:
     """Parámetros de differential_evolution_ik, expuestos como
-    configuración en vez de constantes fijas del notebook. Los valores
-    por defecto son los del notebook (NP=150, G_max=2000, F=0.7,
-    CR=0.85, tol=1e-4); ajustar requiere revalidar tiempos de cómputo.
+    configuración en vez de constantes fijas. Los valores
+    por defecto son: NP=150, G_max=2000, F=0.7,
+    CR=0.85, tol=1e-4; ajustar requiere revalidar tiempos de cómputo.
     W_p/W_o pesan el error de posición vs. orientación en la función de
     costo (ver cost_function_grasp); seed fija el generador aleatorio
     de differential_evolution_ik para que la resolución sea
-    determinística dentro de una misma sesión (ver §2.1)."""
+    determinística dentro de una misma sesión."""
     NP: int = 150
     G_max: int = 2000
     F: float = 0.7
@@ -219,14 +183,14 @@ class DEConfig:
 # Tolerancia de posición aceptada para considerar una solución válida,
 # en mm. Distinta de DEConfig.tol (que es el umbral de PARADA del
 # algoritmo, en unidades de la función de costo combinada).
-POSITION_TOLERANCE_MM: float = 2.0  # a validar físicamente, ver §7
+POSITION_TOLERANCE_MM: float = 2.0  # a validar físicamente
 
 # Pasos de inclinación a reintentar si la verticalidad estricta no
 # converge, en grados sexagesimales respecto a la vertical.
 TILT_RETRY_STEPS_DEG: list[float] = [0.0, 10.0, 20.0, 30.0]
 MAX_TILT_DEG: float = 30.0  # a validar contra geometría real de pinza/pieza
 
-SAFE_TRAVEL_HEIGHT_MM: float = 80.0  # PLACEHOLDER — ver §7, medir con set real
+SAFE_TRAVEL_HEIGHT_MM: float = 80.0  # PLACEHOLDER — medir con set real
 ```
 
 ### 3.3 Errores
@@ -248,21 +212,16 @@ class JointMapSessionNotFoundError(KinematicsError):
 
 ## 4. Diseño interno
 
-### 4.1 `kinematics_ik.py` — DK/IK puros (adaptado del notebook)
+### 4.1 `kinematics_ik.py`
 
 ```python
-# Reutilizados del notebook SIN CAMBIOS en el algoritmo:
+# Algoritmo:
 #   compute_dh_matrix, _full_thetas_rad, compute_joint_transforms,
 #   forward_kinematics, differential_evolution_ik (DE/rand/1/bin)
-#
-# Se retiran del contrato de producto (quedan como utilidades de
-# desarrollo/debug, no parte de este SPEC): plot_robot, print_dh_table,
-# print_fk_results, print_ik_results, plot_convergence — no aportan al
-# pipeline headless de sesión.
 
 def mm_to_m(point: ArmPoint) -> np.ndarray:
     """Conversión explícita de unidades: CalibrationMap está en mm,
-    DH_PARAMS del notebook está en metros. Punto de conversión único
+    DH_PARAMS está en metros. Punto de conversión único
     para evitar el error de unidades silencioso."""
 
 def build_target_pose(point: ArmPoint, tilt_deg: float = 0.0) -> np.ndarray:
@@ -271,20 +230,17 @@ def build_target_pose(point: ArmPoint, tilt_deg: float = 0.0) -> np.ndarray:
     grados respecto a la vertical (0.0 = estrictamente vertical)."""
 
 def orientation_error_roll_invariant(T_des: np.ndarray, T_curr: np.ndarray) -> float:
-    """Reemplaza _orientation_error del notebook para este caso de uso:
-    compara solo la dirección del eje Z del efector (2 DOF), ignorando
-    rotación alrededor de ese eje. Ver §2.3."""
+    """Compara solo la dirección del eje Z del efector (2 DOF), ignorando
+    rotación alrededor de ese eje."""
 
 def cost_function_grasp(...) -> float:
-    """Igual estructura que cost_function del notebook, pero usando
-    orientation_error_roll_invariant en vez de _orientation_error."""
+    """Usa orientation_error_roll_invariant"""
 
 def solve_ik(
     point: ArmPoint, tilt_deg: float, de_config: DEConfig,
 ) -> tuple[JointAngles, float]:
-    """Envuelve differential_evolution_ik del notebook (algoritmo DE sin
-    modificar) con build_target_pose y cost_function_grasp. Retorna los
-    5 ángulos activos + el error final de la función de costo."""
+    """Envuelve differential_evolution_ik con build_target_pose y cost_function_grasp.
+    Retorna los 5 ángulos activos + el error final de la función de costo."""
 ```
 
 ### 4.2 `kinematics_map.py` — construcción y persistencia del `JointMap`
@@ -322,9 +278,9 @@ def build_joint_map(
     Tiempo esperado: del orden de minutos en el hardware del BOM (CPU
     del Host, sin necesitar la GPU reservada para Visión) — aceptable
     por ser un paso de preparación de sesión, no de tiempo real.
-    Nota de diseño (no v1): los 68 problemas de IK son independientes
+    Nota de diseño: los 68 problemas de IK son independientes
     entre sí y paralelizables (multiprocessing) si el tiempo de
-    preparación resulta impráctico — ver §7."""
+    preparación resulta impráctico."""
 
 def save_joint_map_session(joint_map: JointMap, path: str) -> None:
     """Persiste el JointMap resuelto a JSON, análogo a
@@ -361,8 +317,7 @@ def plan_trajectory(physical_plan: PhysicalPlan, joint_map: JointMap) -> ArmTraj
     """Punto de entrada único de chess_kinematics para el ciclo de
     partida. Concatena plan_transfer(transfer, joint_map) para cada
     PieceTransfer del PhysicalPlan, en orden. Este es el contrato de
-    salida hacia M8 (resuelve el pendiente de GENERAL_SPEC.md §4.2:
-    'M7 → M8: formato de ángulos de articulación / trayectoria')."""
+    salida hacia M8."""
 ```
 
 ### 4.4 `__init__.py` — Superficie pública
@@ -390,10 +345,6 @@ partida) y `plan_trajectory` una vez por cada `MoveResult` del motor
 ```structure
 chess-robot-arm/
 ├── src/
-│   ├── chess_brain/                   # M4-5 (implementado)
-│   ├── chess_vision/                  # M2-3 (implementado)
-│   ├── chess_planner/                 # M6 (implementado)
-│   ├── chess_calibration/             # M0 (implementado)
 │   └── chess_kinematics/              # M7 (a implementar)
 │       ├── __init__.py
 │       ├── M7_SPEC.md
@@ -402,10 +353,6 @@ chess-robot-arm/
 │       ├── kinematics_map.py           # build_joint_map, save/load session
 │       └── kinematics_planner.py       # plan_trajectory
 └── tests/
-    ├── test_brain/
-    ├── test_vision/
-    ├── test_planner/
-    ├── test_calibration/
     └── test_kinematics/
         ├── __init__.py
         ├── test_kinematics_ik.py
@@ -415,12 +362,6 @@ chess-robot-arm/
             ├── __init__.py
             └── sample_joint_map.py      # JointMap de prueba, sin correr DE real
 ```
-
-No se requieren dependencias nuevas más allá de `numpy` (ya usado en el
-notebook). El notebook `chess_robot_arm_dk_ik.py` deja de ser un
-artefacto standalone y se convierte en la base de `kinematics_ik.py`,
-depurado de las partes de visualización/CLI que no son parte del
-contrato de producto (ver §4.1).
 
 ## 6. Plan de pruebas
 
@@ -474,10 +415,3 @@ contrato de producto (ver §4.1).
   (`kinematics_planner.plan_trajectory`); queda para el SPEC de M8
   decidir cómo interpolar/temporizar entre waypoints consecutivos y qué
   hacer si la ejecución física falla a mitad de una `ArmTrajectory`.
-- **Invalidación de `JointMap` ante recalibración**: si M0 recalibra a
-  mitad de sesión (no debería ocurrir por diseño, pero no está impedido
-  por software), el `JointMap` cacheado quedaría desincronizado — no
-  hay verificación cruzada en v1.
-- **Gestión de inventario de piezas de repuesto** (`SPARE_*`): sigue sin
-  resolver, ya señalado como pendiente en `M6_SPEC.md` §7 — no cambia
-  con este SPEC.

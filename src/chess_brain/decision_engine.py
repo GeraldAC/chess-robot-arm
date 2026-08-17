@@ -29,7 +29,7 @@ def init_engine(stockfish_path: str) -> chess.engine.SimpleEngine:
             f"No se encontró el binario de Stockfish en '{stockfish_path}'. "
             "Verifica la ruta configurada."
         ) from exc
-    except Exception as exc:  # noqa: BLE001 - cualquier fallo de arranque del motor
+    except Exception as exc:  # BLE001 - cualquier fallo de arranque del motor
         raise EngineError(f"No se pudo iniciar Stockfish: {exc}") from exc
 
 
@@ -45,7 +45,7 @@ def get_best_move(
     """
     try:
         result = engine.play(board, chess.engine.Limit(time=think_time))
-    except Exception as exc:  # noqa: BLE001 - fallo de comunicación UCI
+    except Exception as exc:
         raise EngineError(f"Stockfish fallo al calcular la jugada: {exc}") from exc
 
     if result.move is None:

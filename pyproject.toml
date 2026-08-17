@@ -21,7 +21,7 @@ chess-vision = "chess_vision.vision_main:run"
 chess-calibration = "chess_calibration.calibration_main:run"
 chess-actuators = "chess_actuators.actuator_main:main"
 chess-verification = "chess_verification.verification_main:main"
-chess-capture = "chess_vision.capture_main:main"
+chess-capture = "chess_capture.capture_main:main"
 
 [tool.poe.tasks]
 chess-test-brain = "pytest tests/test_brain/ --cov=src/chess_brain -v"

@@ -18,6 +18,7 @@ stockfish.exe
 
 # Model
 chess-model-yolov8m.pt
+best_corners.pt
 
 # Chat Session
 sessions/

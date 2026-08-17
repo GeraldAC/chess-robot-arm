@@ -1,15 +1,7 @@
-"""chess_vision.board_detector — M2: detección del tablero SIN
-machine learning — solo OpenCV clásico (umbral OTSU, Canny,
+"""chess_vision.board_detector — M2: detección del tablero —  OpenCV clásico (umbral OTSU, Canny,
 HoughLinesP, contornos geométricos).
 
-v2: técnica adaptada de la detección de tablero usada en el proyecto
-comunitario "Dynamic-Chess-Board-Piece-Extraction" (siromermer,
-https://github.com/siromermer/Dynamic-Chess-Board-Piece-Extraction),
-publicado como base de la app Chesspector. No requiere entrenar nada
-— es geometría, no un modelo. Ver M2_M3_SPEC.md
-para el porqué de este cambio de enfoque.
-
-A diferencia de v1, este módulo NO deforma la imagen para detectar
+Este módulo NO deforma la imagen para detectar
 piezas — solo calcula, para cada una de las 64 casillas, su
 cuadrilátero en coordenadas de la imagen ORIGINAL (ver
 compute_square_grid). La deformación (warp) queda disponible como
@@ -28,106 +20,96 @@ from chess_vision.vision_types import (
     CameraOrientedGrid,
     RawFrame,
 )
+from chess_vision.vision_visualizer import plot_board_detection_debug
 
 
 def detect_board_corners(
     frame: RawFrame,
-    contour_area_range: tuple[int, int] = (2000, 20000),
-    side_length_tolerance: float = 35.0,
-    hough_threshold: int = 500,
-    hough_min_line_length: int = 150,
-    hough_max_line_gap: int = 100,
+    min_board_area_fraction: float = 0.15,
+    plot: bool = False,
 ) -> BoardCorners:
-    """Ubica las 4 esquinas extremas del tablero mediante geometría
-    clásica: umbral OTSU + Canny + HoughLinesP para las líneas de las
-    casillas, filtrado de contornos "geométricamente cuadrados"
-    (4 lados de longitud similar), y extracción de las esquinas
-    extremas del contorno combinado más grande.
+    """Ubica las 4 esquinas extremas del tablero buscando el contorno
+    exterior más grande de 4 lados en la imagen — el borde físico del
+    tablero (vinilo/papel/madera) contra la mesa. NO depende de que
+    las casillas internas estén completamente visibles, por lo que
+    tolera piezas ocluyendo casillas interiores o incluso casillas
+    cercanas a las esquinas.
 
-    Los parámetros por defecto están calibrados para fotos de
-    resolución similar a un smartphone moderno con el tablero
-    ocupando gran parte del encuadre, luz estándar. Pueden requerir
-    ajuste según la cámara/distancia real — no son un valor
-    universal, son un punto de partida ya validado por la comunidad.
+    Requiere que exista contraste visible entre el material del
+    tablero y la superficie donde está apoyado (mesa). Si tu tablero
+    y tu mesa son del mismo color/textura, este método puede fallar
+    — no fue validado contra esa condición.
 
-    Lanza BoardNotFoundError si no se encuentra un contorno de
-    tablero válido con estos parámetros.
+    `min_board_area_fraction` es una fracción del área total de la
+    imagen (no píxeles absolutos) — por eso no depende de la
+    resolución de la cámara ni de la distancia de captura, a
+    diferencia de la versión anterior.
+
+    Lanza BoardNotFoundError si no se encuentra un contorno válido.
     """
     gray = cv2.cvtColor(frame, cv2.COLOR_BGR2GRAY)
-    _, otsu = cv2.threshold(gray, 0, 255, cv2.THRESH_BINARY + cv2.THRESH_OTSU)
-    edges = cv2.Canny(otsu, 20, 255)
-    edges = cv2.dilate(edges, np.ones((7, 7), np.uint8), iterations=1)
+    blurred = cv2.GaussianBlur(gray, (9, 9), 0)
+    edges = cv2.Canny(blurred, 40, 120)
+    edges = cv2.dilate(edges, np.ones((5, 5), np.uint8), iterations=2)
+    edges = cv2.morphologyEx(edges, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
 
-    lines = cv2.HoughLinesP(
-        edges,
-        1,
-        np.pi / 180,
-        threshold=hough_threshold,
-        minLineLength=hough_min_line_length,
-        maxLineGap=hough_max_line_gap,
-    )
-    if lines is None:
+    contours, _ = cv2.findContours(edges, cv2.RETR_LIST, cv2.CHAIN_APPROX_SIMPLE)
+    if not contours:
         raise BoardNotFoundError(
-            "No se detectaron líneas suficientes para ubicar el tablero. "
-            "¿La imagen tiene buen contraste y el tablero está bien enfocado?"
+            "No se detectaron contornos en la imagen. ¿Buen contraste "
+            "entre el tablero y la mesa?"
         )
 
-    lines_image = np.zeros(gray.shape, dtype=np.uint8)
+    image_area = frame.shape[0] * frame.shape[1]
+    contours = sorted(contours, key=cv2.contourArea, reverse=True)
 
-    # AJUSTE DE ROBUSTEZ: Redimensionamos la matriz de líneas a (N, 4) para evitar
-    # problemas de desempaquetado si OpenCV la devuelve con dimensiones extra.
-    for line in lines.reshape(-1, 4):
-        x1, y1, x2, y2 = line
-        cv2.line(lines_image, (x1, y1), (x2, y2), 255, 2)
-
-    lines_image = cv2.dilate(lines_image, np.ones((3, 3), np.uint8), iterations=1)
-
-    contours, _ = cv2.findContours(lines_image, cv2.RETR_TREE, cv2.CHAIN_APPROX_SIMPLE)
-
-    valid_squares_image = np.zeros(gray.shape, dtype=np.uint8)
-    min_area, max_area = contour_area_range
-    found_valid_square = False
-
-    for contour in contours:
+    best_quad = None
+    for contour in contours[:15]:
         area = cv2.contourArea(contour)
-        if not (min_area < area < max_area):
-            continue
+        if area < min_board_area_fraction * image_area:
+            break  # ya ordenados desc.: ninguno más grande calificará
 
-        epsilon = 0.02 * cv2.arcLength(contour, True)
-        approx = cv2.approxPolyDP(contour, epsilon, True)
-        if len(approx) != 4:
-            continue
+        hull = cv2.convexHull(contour)
+        peri = cv2.arcLength(hull, True)
+        for eps_factor in (0.02, 0.03, 0.05, 0.08):
+            approx = cv2.approxPolyDP(hull, eps_factor * peri, True)
+            if len(approx) == 4 and cv2.isContourConvex(approx):
+                pts = approx.reshape(4, 2)
+                if _has_plausible_board_aspect(pts):
+                    best_quad = pts
+                break
+        if best_quad is not None:
+            break
 
-        pts = _order_quad_points(approx.reshape(4, 2))
-        side_lengths = [
-            float(np.linalg.norm(np.array(pts[i]) - np.array(pts[(i + 1) % 4])))
-            for i in range(4)
-        ]
-        if max(side_lengths) - min(side_lengths) > side_length_tolerance:
-            continue
-
-        found_valid_square = True
-        for i in range(4):
-            cv2.line(valid_squares_image, pts[i], pts[(i + 1) % 4], 255, 7)
-
-    if not found_valid_square:
+    if best_quad is None:
         raise BoardNotFoundError(
-            "No se encontraron cuadrados geométricamente válidos (posibles "
-            "casillas) en la imagen. Prueba ajustando contour_area_range "
-            "según la resolución/distancia real de tu cámara."
+            "No se encontró un cuadrilátero exterior que cubra al menos "
+            f"{min_board_area_fraction:.0%} de la imagen. Prueba bajando "
+            "min_board_area_fraction si la cámara está más lejos del tablero."
         )
 
-    dilated = cv2.dilate(valid_squares_image, np.ones((7, 7), np.uint8), iterations=1)
-    board_contours, _ = cv2.findContours(
-        dilated, cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE
-    )
-    if not board_contours:
-        raise BoardNotFoundError(
-            "No se pudo determinar el contorno combinado del tablero."
-        )
+    br, tr, tl, bl = _order_quad_points(best_quad)
+    corners = BoardCorners(top_left=tl, top_right=tr, bottom_left=bl, bottom_right=br)
 
-    largest = max(board_contours, key=cv2.contourArea)
-    return _extreme_corners(largest)
+    if plot:
+        plot_board_detection_debug(frame=frame, edges=edges, corners=corners)
+
+    return corners
+
+
+def _has_plausible_board_aspect(pts: np.ndarray, tolerance: float = 2.5) -> bool:
+    """Red de seguridad liviana: descarta cuadriláteros groseramente no
+    cuadrados (p. ej. si el contorno más grande termina siendo el
+    borde de la mesa entera en vez del tablero). No fue calibrado
+    contra casos reales de falso positivo — ajustar si aparecen."""
+    ordered = _order_quad_points(pts)  # br, tr, tl, bl
+    _, tr, tl, bl = ordered
+    top = np.linalg.norm(np.array(tr) - np.array(tl))
+    left = np.linalg.norm(np.array(bl) - np.array(tl))
+    if min(top, left) == 0:
+        return False
+    ratio = max(top, left) / min(top, left)
+    return ratio <= tolerance
 
 
 def _order_quad_points(pts: np.ndarray) -> list[tuple[int, int]]:
@@ -140,30 +122,6 @@ def _order_quad_points(pts: np.ndarray) -> list[tuple[int, int]]:
     if index_sorted[2][1] > index_sorted[3][1]:
         index_sorted[2], index_sorted[3] = index_sorted[3], index_sorted[2]
     return index_sorted
-
-
-def _extreme_corners(contour: np.ndarray) -> BoardCorners:
-    """Encuentra las 4 esquinas extremas (top_left, top_right,
-    bottom_left, bottom_right) de un contorno, usando el mismo truco
-    geométrico que board_detector usa para ordenar puntos: (x+y)
-    mínima/máxima y (x-y) mínima/máxima."""
-    top_left = top_right = bottom_left = bottom_right = None
-    for point in contour[:, 0]:
-        x, y = int(point[0]), int(point[1])
-        if top_left is None or (x + y < top_left[0] + top_left[1]):
-            top_left = (x, y)
-        if top_right is None or (x - y > top_right[0] - top_right[1]):
-            top_right = (x, y)
-        if bottom_left is None or (x - y < bottom_left[0] - bottom_left[1]):
-            bottom_left = (x, y)
-        if bottom_right is None or (x + y > bottom_right[0] + bottom_right[1]):
-            bottom_right = (x, y)
-    return BoardCorners(
-        top_left=top_left,
-        top_right=top_right,
-        bottom_left=bottom_left,
-        bottom_right=bottom_right,
-    )
 
 
 def compute_square_grid(

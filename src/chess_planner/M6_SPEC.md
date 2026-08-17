@@ -14,7 +14,7 @@ mismo proceso, mismo criterio YAGNI que `chess_brain` y `chess_vision`.
 `python-chess` (`chess.Board`, `chess.Move`) — dependencia unidireccional,
 sin importar nada de `chess_vision`.
 
-**Aclaración de alcance crítica (no explícita en ningún documento previo):**
+**Aclaración de alcance crítica:**
 M6 planifica **únicamente las jugadas originadas por el motor** (la
 respuesta de Stockfish, ejecutada por el brazo). Las jugadas del humano
 ya se ejecutaron físicamente con su propia mano al momento en que Visión
@@ -28,16 +28,14 @@ sobre el `MoveResult` correspondiente al turno del motor.
 
 | Decisión                            | Valor                                                                                                                                                                                        |
 | ----------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Alcance de planificación            | Solo jugadas del motor (robot). Jugadas humanas: sin acción física, ya ejecutadas por el humano                                                                                              |
 | Unidad de acción física             | `PieceTransfer(origin, destination, piece, color)` — un único tipo, uniforme para movimiento normal, captura, enroque, captura al paso y promoción                                           |
 | Descarte de piezas capturadas       | 2 zonas físicas fijas, una por color (`DISCARD_WHITE`, `DISCARD_BLACK`) — tipo bandeja/contenedor, la pieza se suelta, sin necesidad de slots individuales ni de trackear ocupación          |
 | Promoción física                    | Política **"solo Dama"**: se asume repuesto físico de Dama por color (`SPARE_WHITE`, `SPARE_BLACK`). Subpromoción (T/A/C) no soportada en v1 → `UnsupportedPromotionError`                   |
-| Nuevo requisito de hardware         | 4 zonas físicas nuevas (`DISCARD_WHITE/BLACK`, `SPARE_WHITE/BLACK`), no contempladas en `BOM.md` §5 — actualizar BOM y resolver sus coordenadas reales en M0 (Calibración)                   |
+| Nuevo requisito de hardware         | 4 zonas físicas nuevas (`DISCARD_WHITE/BLACK`, `SPARE_WHITE/BLACK`) y resolver sus coordenadas reales en M0 (Calibración)                                                                    |
 | Entrada de `plan_move`              | `MoveResult` **+** `board_before: chess.Board` (no alcanza con `MoveResult` solo) — se usa para derivar el color de quien movió (`board_before.turn`) y la casilla capturada al paso         |
 | Orden de sub-movimientos en enroque | Rey primero, luego torre. Convención arbitraria pero determinística — el orden fino de trayectoria/colisión es responsabilidad de M7/M8, no de M6                                            |
 | Mutua exclusión de categorías       | `is_castle`, `is_en_passant`, `is_promotion` son mutuamente excluyentes por reglas de ajedrez; `is_capture` puede combinarse con `is_en_passant` o con promoción, pero nunca con `is_castle` |
 | Nivel de abstracción de la salida   | Casillas/zonas simbólicas (`Location = str`), NO coordenadas cartesianas — esa traducción es responsabilidad de M7, que a su vez depende del mapeo de M0                                     |
-| Inventario de piezas de repuesto    | No gestionado por software en v1 (ver §7, Pendiente)                                                                                                                                         |
 | Arquitectura                        | Módulo Python importado, funciones puras — mismo patrón que `game_state.py` (M4)                                                                                                             |
 
 ## 3. Contrato de datos
@@ -128,23 +126,19 @@ from chess_planner.movement_types import (
 ```
 
 Igual que en `chess_brain` y `chess_vision`, este es el único contrato
-que un futuro Orquestador (M10) o M7 deberían asumir estable.
+que un futuro Orquestador (M10) o M7 deben asumir estable.
 
 ## 5. Estructura del proyecto
 
 ```structure
 chess-robot-arm/
 ├── src/
-│   ├── chess_brain/                   # M4-5 (implementado)
-│   ├── chess_vision/                  # M2-3 (implementado)
-│   └── chess_planner/                 # M6 (a implementar)
+│   └── chess_planner/                 # M6
 │       ├── __init__.py
 │       ├── M6_SPEC.md
 │       ├── movement_types.py           # PieceTransfer, Zone, PhysicalPlan, UnsupportedPromotionError
 │       └── movement_planner.py         # plan_move y helpers
 └── tests/
-    ├── test_brain/
-    ├── test_vision/
     └── test_planner/
         ├── __init__.py
         ├── test_movement_planner.py
@@ -152,9 +146,6 @@ chess-robot-arm/
             ├── __init__.py
             └── move_results.py         # MoveResult + board_before de prueba por cada categoría
 ```
-
-No se requieren dependencias nuevas (`chess_planner` solo usa `python-chess`,
-ya presente en el proyecto).
 
 ## 6. Plan de pruebas
 
@@ -177,7 +168,5 @@ ya presente en el proyecto).
 - Inventario físico de piezas de repuesto: cuántas quedan disponibles en
   `SPARE_WHITE`/`SPARE_BLACK` y cuándo reponerlas manualmente — no
   gestionado por software en v1.
-- Definir las coordenadas reales de esas 4 zonas — corresponde a M0
-  (Calibración), fuera de alcance de este documento.
 - Tablas/empate (`game_status` en `stalemate`/`draw`): sin acción física
   que planificar, fuera de alcance de M6.

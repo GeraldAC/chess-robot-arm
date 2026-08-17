@@ -11,7 +11,7 @@ Ejemplo:
         --input calibration_input.yaml \\
         --square-size-mm 40.0
     uv run chess-calibration
-    uv run chess-calibration --input ./mis_puntos.yaml --square-size-mm 35.0 --output mi_mapa.json
+    uv run chess-calibration --input ./input/puntos.yaml --square-size-mm 24 --output ./output/mapa.json
     uv run chess-calibration -i ./mis_puntos.yaml -s 35.0 -o mi_mapa.json
 """
 

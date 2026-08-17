@@ -21,10 +21,10 @@ from chess_vision.vision_types import (
     Orientation,
     RawFrame,
 )
+from chess_vision.vision_visualizer import plot_board_grid, plot_piece_detections
 
 # Piso de ruido interno para detect_pieces dentro del pipeline:
-# deliberadamente bajo (no es el umbral de decisión de negocio). Ver
-# la nota de diseño en piece_classifier.detect_pieces.
+# deliberadamente bajo (no es el umbral de decisión de negocio).
 _DETECTION_NOISE_FLOOR = 0.1
 
 
@@ -32,11 +32,15 @@ def locate_board(
     frame: RawFrame,
     corner_detection_kwargs: dict | None = None,
     grid_size: int = 8,
+    plot: bool = True,
 ) -> tuple[BoardCorners, CameraOrientedGrid]:
     """Paso de M2 aislado: ubica el tablero y calcula la grilla de
     64 casillas (en coordenadas de la imagen original). Se expone por
     separado porque es el paso más costoso de depurar visualmente."""
-    corners = detect_board_corners(frame, **(corner_detection_kwargs or {}))
+
+    kwargs = corner_detection_kwargs or {}
+    kwargs["plot"] = plot
+    corners = detect_board_corners(frame, **kwargs)
     grid = compute_square_grid(corners, grid_size=grid_size)
     return corners, grid
 
@@ -49,7 +53,7 @@ def calibrate_orientation(
     """Se llama una única vez al inicio de cada partida, con el
     tablero en posición inicial. El resultado debe cachearse por el
     llamador para el resto de la partida."""
-    _, grid = locate_board(frame, corner_detection_kwargs)
+    _, grid = locate_board(frame, corner_detection_kwargs=corner_detection_kwargs)
     detections = detect_pieces(
         frame, piece_model, conf_threshold=_DETECTION_NOISE_FLOOR
     )
@@ -71,14 +75,15 @@ def process_frame(
     corresponda; nunca retorna una matriz con casillas inciertas
     silenciadas.
     """
-    _, grid = locate_board(frame, corner_detection_kwargs)
+    corners, grid = locate_board(frame, corner_detection_kwargs=corner_detection_kwargs)
     detections = detect_pieces(
         frame, piece_model, conf_threshold=_DETECTION_NOISE_FLOOR
     )
     camera_matrix, confidences = assign_pieces_to_grid(detections, grid)
-
     check_confidence(confidences, confidence_threshold)
-
     board_matrix = apply_orientation(camera_matrix, orientation)
+
+    plot_board_grid(frame, corners, grid)
+    plot_piece_detections(frame, detections)
 
     return VisionInput(board_matrix=board_matrix, side_to_move=side_to_move)

@@ -1,0 +1,74 @@
+[
+  {
+    "location": "e2",
+    "joint_angles": {
+      "q1_deg": 0,
+      "q2_deg": 10,
+      "q3_deg": 20,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "HOLD",
+    "kind": "TRANSIT"
+  },
+  {
+    "location": "e2",
+    "joint_angles": {
+      "q1_deg": 0,
+      "q2_deg": 25,
+      "q3_deg": 35,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "CLOSE",
+    "kind": "GRASP"
+  },
+  {
+    "location": "e2",
+    "joint_angles": {
+      "q1_deg": 5,
+      "q2_deg": 10,
+      "q3_deg": 20,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "HOLD",
+    "kind": "TRANSIT"
+  },
+  {
+    "location": "e4",
+    "joint_angles": {
+      "q1_deg": 18,
+      "q2_deg": 12,
+      "q3_deg": 22,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "HOLD",
+    "kind": "TRANSIT"
+  },
+  {
+    "location": "e4",
+    "joint_angles": {
+      "q1_deg": 18,
+      "q2_deg": 28,
+      "q3_deg": 38,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "OPEN",
+    "kind": "GRASP"
+  },
+  {
+    "location": "e4",
+    "joint_angles": {
+      "q1_deg": 15,
+      "q2_deg": 10,
+      "q3_deg": 18,
+      "q4_deg": 0,
+      "q5_deg": 0
+    },
+    "gripper": "HOLD",
+    "kind": "TRANSIT"
+  }
+]

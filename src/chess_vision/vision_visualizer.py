@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import cv2
 import matplotlib.pyplot as plt
+import numpy as np
 from cv2.typing import MatLike
 
 from chess_vision.vision_types import (
     BoardCorners,
     CameraOrientedGrid,
     PieceDetection,
+    RawFrame,
 )
 
 
@@ -27,7 +29,7 @@ def plot_board_grid(
         cv2.circle(
             img_board,
             (int(corner[0]), int(corner[1])),
-            radius=8,
+            radius=10,
             color=(0, 0, 255),
             thickness=-1,
         )
@@ -41,7 +43,7 @@ def plot_board_grid(
                 cv2.circle(
                     img_board,
                     (int(vertice[0]), int(vertice[1])),
-                    radius=3,
+                    radius=5,
                     color=(0, 255, 0),
                     thickness=-1,
                 )
@@ -89,3 +91,42 @@ def plot_piece_detections(frame: MatLike, raw_detections: list[PieceDetection]) 
 def show_plots() -> None:
     """Bloquea la ejecución para mantener las ventanas de Matplotlib abiertas."""
     plt.show()
+
+
+def plot_board_detection_debug(
+    frame: RawFrame,
+    edges: np.ndarray,
+    corners: BoardCorners,
+) -> None:
+    """Abre una ventana interactiva con matplotlib mostrando los resultados
+    intermedios del pipeline de detección de esquinas (M2) basado en contornos.
+    """
+    copy = frame.copy()
+
+    # Reducimos a 1x2 ya que ya no tenemos líneas de Hough ni filtrado de cuadrados
+    fig, axs = plt.subplots(1, 2, figsize=(14, 6))
+    fig.suptitle("Depuración de Detección de Tablero (M2)", fontsize=16)
+
+    # Mostrar la imagen de bordes (Canny + dilatación/cierre)
+    axs[0].imshow(edges, cmap="gray")
+    axs[0].set_title("1. Canny Edges (Procesados)")
+    axs[0].axis("off")
+
+    # Dibujar las 4 esquinas sobre la copia en RGB
+    preview_rgb = cv2.cvtColor(copy, cv2.COLOR_BGR2RGB)
+    for pt in [
+        corners.top_left,
+        corners.top_right,
+        corners.bottom_left,
+        corners.bottom_right,
+    ]:
+        if pt:
+            cv2.circle(preview_rgb, (int(pt[0]), int(pt[1])), 12, (255, 0, 0), -1)
+
+    # Mostrar el resultado final
+    axs[1].imshow(preview_rgb)
+    axs[1].set_title("2. Esquinas Extremas Detectadas")
+    axs[1].axis("off")
+
+    plt.tight_layout()
+    plt.show(block=False)

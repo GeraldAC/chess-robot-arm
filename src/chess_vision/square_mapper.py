@@ -25,7 +25,7 @@ def assign_pieces_to_grid(
     grid: CameraOrientedGrid,
 ) -> tuple[CameraOrientedMatrix, list[list[float]]]:
     """Asigna cada detección a la casilla cuyo cuadrilátero (con
-    perspectiva real, ver board_detector.compute_square_grid) contiene
+    perspectiva real) contiene
     el punto medio-inferior (bottom-center) del bbox — el ancla en la
     base de la pieza, no su centroide, para no arrastrar el error de
     paralaje de piezas altas vistas en ángulo.
@@ -41,7 +41,7 @@ def assign_pieces_to_grid(
     confidences: list[list[float]] = [[1.0] * grid_size for _ in range(grid_size)]
 
     for det in detections:
-        x1, y1, x2, y2 = det.bbox_px
+        x1, _, x2, y2 = det.bbox_px
         anchor = ((x1 + x2) / 2.0, y2)  # bottom-center, base de la pieza
 
         cell = _find_containing_cell(anchor, grid)
@@ -91,7 +91,7 @@ def check_confidence(confidences: list[list[float]], threshold: float) -> None:
     """Lanza LowConfidenceDetectionError si alguna celda está por
     debajo de `threshold`. Punto de decisión real de "¿confío en esta
     lectura?" — deliberadamente separado de los umbrales internos de
-    detect_pieces (ver nota en piece_classifier.py)."""
+    detect_pieces."""
     uncertain = [
         (r, c)
         for r, row in enumerate(confidences)

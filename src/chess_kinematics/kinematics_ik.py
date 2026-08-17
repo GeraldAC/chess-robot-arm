@@ -1,21 +1,13 @@
 """Cinemática directa e inversa del ROT3U — núcleo headless.
 
-Adaptado de chess_robot_arm_dk_ik.py (notebook original). El algoritmo de
-Evolución Diferencial (DE/rand/1/bin) NO se modifica; lo que cambia
-respecto al notebook:
-
-- Se retiran plotting/prints de progreso (quedan fuera del contrato de
-  producto de M7 — ver M7_SPEC.md §4.1).
-- La función de costo usa `orientation_error_roll_invariant` en vez de
-  la comparación de matriz de rotación completa: el agarre es simétrico
-  (pinza sobre pieza redonda), así que el giro de muñeca (q5) es un
-  grado de libertad libre que no debe penalizarse (ver M7_SPEC.md §2.3).
+- La función de costo usa `orientation_error_roll_invariant`: el agarre es
+  simétrico (pinza sobre pieza redonda), así que el giro de muñeca (q5) es un
+  grado de libertad libre que no debe penalizarse.
 - Los puntos objetivo llegan en milímetros (ArmPoint de chess_calibration);
-  la conversión a metros (unidad del DH del notebook) es explícita en
+  la conversión a metros (unidad del DH) es explícita en
   `mm_to_m`, para evitar el error de unidades silencioso.
 
-(!) ASUNCIÓN A VALIDAR (no verificable sin el hardware/código de montaje
-real): se asume que el eje Z local del frame 6 (según la convención D-H
+Se asume que el eje Z local (según la convención D-H
 de este módulo) es el eje de aproximación de la pinza. Si el montaje
 físico real de la pinza sobre el efector no coincide con esa
 convención, hay que agregar una matriz de corrección fija de montaje en
@@ -60,7 +52,7 @@ JOINT_LIMITS = [(np.deg2rad(lo), np.deg2rad(hi)) for lo, hi in JOINT_LIMITS_DEG]
 
 
 # ---------------------------------------------------------------------------
-# Cinemática directa (idéntica al notebook)
+# Cinemática directa
 # ---------------------------------------------------------------------------
 
 
@@ -158,7 +150,7 @@ def build_target_pose(point: ArmPoint, tilt_deg: float = 0.0) -> np.ndarray:
     La inclinación se aplica en el plano vertical que contiene la
     dirección radial base->punto (la única dirección en la que este
     brazo puede relajar la verticalidad dado que q1 controla el acimut y
-    q2+q3+q4 controlan la postura en ese plano — ver M7_SPEC.md §2.3).
+    q2+q3+q4 controlan la postura en ese plano).
     El giro alrededor del propio eje de aproximación (roll) queda libre
     y no se fuerza a ningún valor particular: solo se calcula un marco
     ortonormal válido, no necesariamente el mismo que produce la IK.
@@ -209,10 +201,8 @@ def orientation_error_roll_invariant(T_des: np.ndarray, T_curr: np.ndarray) -> f
     """Error angular [rad] entre el eje Z (dirección de aproximación) de
     T_des y T_curr, ignorando la rotación alrededor de ese eje (roll).
 
-    Reemplaza a la comparación de matriz de rotación completa del
-    notebook original para este caso de uso: el agarre es simétrico, así
-    que penalizar el roll solo reduce artificialmente el conjunto de
-    soluciones válidas sin aportar nada al agarre real.
+    El agarre es simétrico, así que penalizar el roll solo reduce artificialmente el
+    conjunto de soluciones válidas sin aportar nada al agarre real.
     """
     z_des = T_des[:3, 2]
     z_curr = T_curr[:3, 2]
@@ -231,10 +221,8 @@ def cost_function_grasp(
 ) -> float:
     """Costo de una configuración articular respecto a la pose deseada.
 
-    Misma estructura que cost_function del notebook (penalización 1e6 si
-    viola límites articulares, W_p * error_posición + W_o *
-    error_orientación_normalizado), pero con
-    orientation_error_roll_invariant en vez de _orientation_error.
+    Penalización 1e6 si viola límites articulares, W_p * error_posición + W_o *
+    error_orientación_normalizado, con orientation_error_roll_invariant.
     """
     thetas_rad = np.deg2rad(active_thetas_deg)
     for k, (lo, hi) in enumerate(active_limits_rad):
@@ -253,24 +241,26 @@ def cost_function_grasp(
 
 
 # ---------------------------------------------------------------------------
-# Evolución Diferencial (DE/rand/1/bin) — mismo algoritmo del notebook
+# Evolución Diferencial (DE/rand/1/bin)
 # ---------------------------------------------------------------------------
 
 
 def differential_evolution_ik(
     T_des: np.ndarray,
-    de_config: DEConfig = DEConfig(),
+    de_config: DEConfig | None = None,
     active_joints: list = ACTIVE_JOINTS,
     fixed_deg: list = FIXED_JOINTS_DEG,
 ) -> tuple[np.ndarray, float, list[float]]:
     """Resuelve la IK mediante Evolución Diferencial (DE/rand/1/bin).
 
-    Mismo algoritmo que chess_robot_arm_dk_ik.py; headless (sin prints),
-    parametrizado vía DEConfig, con generador aleatorio local (no usa
+    Parametrizado vía DEConfig, con generador aleatorio local (no usa
     np.random global) para no tener efectos colaterales entre llamadas.
 
     Retorna (best_active_deg, best_cost, history).
     """
+    if de_config is None:
+        de_config = DEConfig()
+
     rng = np.random.default_rng(de_config.seed)
 
     for i, val in enumerate(fixed_deg):
@@ -345,7 +335,7 @@ def differential_evolution_ik(
 def solve_ik(
     point: ArmPoint,
     tilt_deg: float = 0.0,
-    de_config: DEConfig = DEConfig(),
+    de_config: DEConfig | None = None,
 ):
     """Resuelve IK para un punto cartesiano (mm) con la inclinación dada.
 
@@ -355,6 +345,9 @@ def solve_ik(
     la solución es aceptable.
     """
     from chess_kinematics.kinematics_types import JointAngles  # evita import circular
+
+    if de_config is None:
+        de_config = DEConfig()
 
     T_des = build_target_pose(point, tilt_deg)
     best_active_deg, _best_cost, _history = differential_evolution_ik(T_des, de_config)

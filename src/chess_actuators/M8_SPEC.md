@@ -1,16 +1,5 @@
 # SPEC — chess_actuators: Control de Actuadores (M8)
 
-> **Estado: implementado, 44/44 tests pasando.** Depende de tres decisiones
-> de producto tomadas explícitamente para este SPEC (ver §2): (1) el controlador físico es
-> **Arduino UNO + PCA9685 vía Serial/USB**, resolviendo la inconsistencia
-> entre `README.md`/`GENERAL_SPEC.md` (que lo daban como "no definido") y
-> `BOM.md` §4 (que ya lo especifica); (2) **no hay interpolación fina** entre
-> waypoints — cada `ArmWaypoint` se envía como un único comando de posición
-> objetivo y el Host espera un tiempo calculado antes del siguiente, dejando
-> que el propio servo ejecute la rampa física; (3) el manejo de fallos de
-> comunicación es **reintentos acotados + congelar en la última posición
-> confirmada**, sin intento de recuperación automática.
-
 ## 1. Alcance
 
 Este documento cubre dos componentes:
@@ -25,19 +14,12 @@ Este documento cubre dos componentes:
   - **`actuator_executor.py`** (`execute_trajectory`: `ArmTrajectory` → `ExecutionReport`)
   - **`actuator_main.py`** (CLI de producto: ejecución de trayectoria y modo de calibración manual)
   - **`__init__.py`**
-- El **contrato de protocolo Serial** (§3) que debe implementar el firmware
-  del Arduino. Este SPEC especifica el protocolo y el comportamiento
-  requerido del firmware, no cada línea de su código — mismo criterio que
-  M7 usó con el notebook de IK: el firmware es una implementación de
-  referencia guiada por el contrato, no forma parte del paquete `uv` del
-  proyecto (vive fuera de `src/`, ver §7).
 
 `chess_actuators` depende de:
 
 - `chess_kinematics` (`ArmTrajectory`, `ArmWaypoint`, `JointAngles`,
   `GripperAction`, `WaypointKind`) — de dónde viene la entrada.
-- `pyserial` — nueva dependencia (`uv add pyserial`), análoga a `pyyaml`
-  en M0.
+- `pyserial` — nueva dependencia (`uv add pyserial`).
 
 **Lo que este módulo NO hace:** M8 no decide la secuencia de movimientos
 (`chess_planner`, M6), no resuelve cinemática inversa ni waypoints
@@ -45,8 +27,7 @@ Este documento cubre dos componentes:
 (`chess_calibration`, M0), y **no verifica el estado físico real** del
 tablero ni de la pieza sujetada — eso es M9. M8 tampoco tiene forma de
 saber si un servo llegó realmente a su ángulo objetivo: los MG996R del
-BOM no tienen feedback de posición (mismo hecho ya señalado en
-`M0_SPEC.md` §9 y `M7_SPEC.md` §2.1). Lo único que M8 puede confirmar es
+BOM no tienen feedback de posición. Lo único que M8 puede confirmar es
 que el microcontrolador **recibió y aplicó** el comando — no que la
 pieza física terminó donde se esperaba. Esa distinción es la razón por
 la que `ExecutionReport` (§4.1) se documenta explícitamente como "no
@@ -69,8 +50,6 @@ PCA9685 (16 canales PWM, 12 bits) ── alimentación dedicada (BOM §4: SMPS 5
 6x servo MG996R (5 articulaciones + 1 pinza)
 ```
 
-Se confirma `BOM.md` §4 como arquitectura definitiva (resolviendo la
-inconsistencia con `README.md`/`GENERAL_SPEC.md` — ver Pendiente §9).
 Motivo: con 6 servos el Arduino UNO podría en teoría manejarlos
 directamente, pero el PCA9685 (a) libera al Arduino de generar PWM por
 software, dejándolo disponible para parsing de Serial sin competir por
@@ -154,7 +133,7 @@ espíritu al método de medición manual de M0 (mismo motivo: los MG996R no
 tienen feedback de posición, así que no hay forma de calibrar por
 software sin medir).
 
-A diferencia de `CalibrationMap`/`JointMap` (que se recalculan **una vez
+A diferencia de `CalibrationMap`/`JointMap` (que se recalcular **una vez
 por sesión de juego**, porque el tablero puede moverse), la calibración
 de servos es una propiedad del **hardware físico del brazo**, no de la
 sesión — no cambia entre partidas salvo que se reemplace o remonte un
@@ -358,7 +337,7 @@ class ActuatorDriver(Protocol):
     def send_set(self, pulses: dict[int, int]) -> None:
         """Envía un comando SET y espera ACK dentro de ack_timeout_s.
         Lanza ActuatorConnectionError en timeout, ValueError en ERR del
-        firmware. No reintenta — el reintento es responsabilidad de
+        firmware. No reintento — el reintento es responsabilidad de
         actuator_executor.py (§2.3), no del driver."""
     def close(self) -> None: ...
 
@@ -521,11 +500,6 @@ YAML de ejemplo de `M0_SPEC.md` §7.
 ```structure
 chess-robot-arm/
 ├── src/
-│   ├── chess_brain/                   # M4-5 (implementado)
-│   ├── chess_vision/                  # M2-3 (implementado)
-│   ├── chess_planner/                 # M6 (implementado)
-│   ├── chess_calibration/             # M0 (implementado)
-│   ├── chess_kinematics/              # M7 (implementado)
 │   └── chess_actuators/               # M8 (a implementar)
 │       ├── __init__.py
 │       ├── M8_SPEC.md
@@ -540,11 +514,6 @@ chess-robot-arm/
 │       └── chess_arm_controller.ino    # firmware Arduino — implementa el protocolo de §3.
 │                                        # Fuera de src/: no es Python, no lo gestiona uv.
 └── tests/
-    ├── test_brain/
-    ├── test_vision/
-    ├── test_planner/
-    ├── test_calibration/
-    ├── test_kinematics/
     └── test_actuators/
         ├── __init__.py
         ├── test_actuator_calibration.py

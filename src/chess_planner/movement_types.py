@@ -1,7 +1,4 @@
-"""Contratos internos de chess_planner (M6 — Planificación de Movimiento).
-
-Ver M6_SPEC.md §3 para el detalle completo del diseño.
-"""
+"""Contratos internos de chess_planner (M6 — Planificación de Movimiento)."""
 
 from __future__ import annotations
 
@@ -53,8 +50,8 @@ correcto (ej. remover la pieza capturada antes de ocupar su casilla)."""
 
 class UnsupportedPromotionError(Exception):
     """El MoveResult pide promoción a una pieza distinta de Dama. No hay
-    pieza de repuesto física contemplada para T/A/C en v1 (ver
-    M6_SPEC.md §2, política de promoción "solo Dama")."""
+    pieza de repuesto física contemplada para T/A/C en v1,
+    política de promoción "solo Dama")."""
 
     def __init__(self, promotion_piece: str | None):
         self.promotion_piece = promotion_piece

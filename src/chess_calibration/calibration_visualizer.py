@@ -1,7 +1,7 @@
 from __future__ import annotations
 
-import matplotlib.patches as patches
 import matplotlib.pyplot as plt
+from matplotlib import patches
 
 from chess_calibration.calibration_types import (
     CalibrationMap,
@@ -17,26 +17,46 @@ def plot_calibration_map(
     """Visualiza en 2D el mapa de calibración del brazo robótico."""
     _, ax = plt.subplots(figsize=(10, 10))
 
-    half_sq = square_size_mm / 2.0  # 20.0 mm
-    board_min = -half_sq
-    board_size = square_size_mm * 8  # 320.0 mm
+    # 1. Calcular Origen y Tamaño Dinámicamente desde el mapa
+    a1 = calibration_map.get("a1")
+    a8 = calibration_map.get("a8")
+    h1 = calibration_map.get("h1")
 
-    # 1. Dibujar el tablero con escaques claros y oscuros
+    # Calculamos el tamaño real del escaque basado en las coordenadas extremas
+    if a1 and a8 and h1:
+        sq_size_x = (a8.x_mm - a1.x_mm) / 7.0
+        sq_size_y = (a1.y_mm - h1.y_mm) / 7.0
+    else:
+        sq_size_x = square_size_mm
+        sq_size_y = square_size_mm
+
+    x_start = a1.x_mm if a1 else 0.0
+    y_start = a1.y_mm if a1 else 0.0
+
+    board_x_min = x_start - sq_size_x / 2.0
+    board_y_min = y_start - 7 * sq_size_y - sq_size_y / 2.0
+    board_size_x = sq_size_x * 8
+    board_size_y = sq_size_y * 8
+
+    # 2. Dibujar el tablero con escaques claros y oscuros
     color_light = "#f0d9b5"
     color_dark = "#b58863"
 
-    for row_idx in range(8):
-        for col_idx in range(8):
-            x_min = col_idx * square_size_mm - half_sq
-            y_min = row_idx * square_size_mm - half_sq
+    for row_idx in range(8):  # Filas 1-8 (Mapeadas al eje X)
+        for col_idx in range(8):  # Columnas A-H (Mapeadas al eje Y, invertido)
+            x_center = x_start + row_idx * sq_size_x
+            y_center = y_start - col_idx * sq_size_y
+
+            x_min = x_center - sq_size_x / 2.0
+            y_min = y_center - sq_size_y / 2.0
 
             is_dark = (col_idx + row_idx) % 2 == 0
             square_color = color_dark if is_dark else color_light
 
             rect = patches.Rectangle(
                 (x_min, y_min),
-                square_size_mm,
-                square_size_mm,
+                sq_size_x,
+                sq_size_y,
                 facecolor=square_color,
                 edgecolor="#8b6c42",
                 linewidth=0.5,
@@ -47,9 +67,9 @@ def plot_calibration_map(
 
     # Marco exterior del tablero
     board_outer = patches.Rectangle(
-        (board_min, board_min),
-        board_size,
-        board_size,
+        (board_x_min, board_y_min),
+        board_size_x,
+        board_size_y,
         linewidth=2.5,
         edgecolor="#3a2510",
         facecolor="none",
@@ -58,13 +78,34 @@ def plot_calibration_map(
     )
     ax.add_patch(board_outer)
 
-    # 2. Coordenadas en los bordes del tablero (A-H, 1-8)
+    # 3. Coordenadas en los bordes del tablero (A-H en Y, 1-8 en X)
     for col_idx, file_ in enumerate(FILES):
-        x_pos = col_idx * square_size_mm
+        y_pos = y_start - col_idx * sq_size_y
+        ax.text(
+            board_x_min - 12,
+            y_pos,
+            file_.upper(),
+            fontsize=10,
+            fontweight="bold",
+            ha="right",
+            va="center",
+        )
+        ax.text(
+            board_x_min + board_size_x + 12,
+            y_pos,
+            file_.upper(),
+            fontsize=10,
+            fontweight="bold",
+            ha="left",
+            va="center",
+        )
+
+    for row_idx, rank in enumerate(RANKS):
+        x_pos = x_start + row_idx * sq_size_x
         ax.text(
             x_pos,
-            board_min - 12,
-            file_.upper(),
+            board_y_min - 12,
+            rank,
             fontsize=10,
             fontweight="bold",
             ha="center",
@@ -72,60 +113,43 @@ def plot_calibration_map(
         )
         ax.text(
             x_pos,
-            board_min + board_size + 12,
-            file_.upper(),
+            board_y_min + board_size_y + 12,
+            rank,
             fontsize=10,
             fontweight="bold",
             ha="center",
             va="bottom",
         )
 
-    for row_idx, rank in enumerate(RANKS):
-        y_pos = row_idx * square_size_mm
-        ax.text(
-            board_min - 12,
-            y_pos,
-            rank,
-            fontsize=10,
-            fontweight="bold",
-            ha="right",
-            va="center",
-        )
-        ax.text(
-            board_min + board_size + 12,
-            y_pos,
-            rank,
-            fontsize=10,
-            fontweight="bold",
-            ha="left",
-            va="center",
-        )
+    # Banners de orientación de bandos (Rotados para ajustarse a X)
+    board_center_y = board_y_min + board_size_y / 2.0
 
-    # Banners de orientación de bandos
     ax.text(
-        board_min + board_size / 2,
-        board_min - 38,
+        board_x_min - 38,
+        board_center_y,
         "♔ LADO BLANCAS (Filas 1-2) ♔",
         fontsize=9,
         fontweight="bold",
         color="#1f4e79",
         ha="center",
-        va="top",
-        bbox=dict(boxstyle="round,pad=0.3", fc="#e8f4f8", ec="#1f4e79", lw=1.2),
+        va="center",
+        rotation=90,
+        bbox={"boxstyle": "round,pad=0.3", "fc": "#e8f4f8", "ec": "#1f4e79", "lw": 1.2},
     )
     ax.text(
-        board_min + board_size / 2,
-        board_min + board_size + 38,
+        board_x_min + board_size_x + 38,
+        board_center_y,
         "♚ LADO NEGRAS (Filas 7-8) ♚",
         fontsize=9,
         fontweight="bold",
         color="#1a1a1a",
         ha="center",
-        va="bottom",
-        bbox=dict(boxstyle="round,pad=0.3", fc="#d9d9d9", ec="#1a1a1a", lw=1.2),
+        va="center",
+        rotation=-90,
+        bbox={"boxstyle": "round,pad=0.3", "fc": "#d9d9d9", "ec": "#1a1a1a", "lw": 1.2},
     )
 
-    # 3. Zonas y Casillas
+    # 4. Zonas y Casillas
     board_x, board_y = [], []
 
     zone_styles = {
@@ -191,8 +215,10 @@ def plot_calibration_map(
             )
 
             display_text = f"{style['icon']}{key}\n({point.x_mm:.0f}, {point.y_mm:.0f}, z={point.z_mm:.0f})"
-            va_align = "bottom" if point.y_mm >= 140 else "top"
-            y_offset = 14 if point.y_mm >= 140 else -14
+
+            # Posicionamiento dinámico de las etiquetas de zonas basado en Y
+            va_align = "bottom" if point.y_mm >= 0 else "top"
+            y_offset = 14 if point.y_mm >= 0 else -14
 
             ax.text(
                 point.x_mm,
@@ -203,13 +229,13 @@ def plot_calibration_map(
                 color=style["text_color"],
                 ha="center",
                 va=va_align,
-                bbox=dict(
-                    boxstyle="round,pad=0.3",
-                    fc=style["fc"],
-                    ec=style["ec"],
-                    lw=1.2,
-                    alpha=0.95,
-                ),
+                bbox={
+                    "boxstyle": "round,pad=0.3",
+                    "fc": style["fc"],
+                    "ec": style["ec"],
+                    "lw": 1.2,
+                    "alpha": 0.95,
+                },
                 zorder=7,
             )
 
@@ -224,7 +250,7 @@ def plot_calibration_map(
         zorder=4,
     )
 
-    # 4. Ajustes de límites y título
+    # 5. Ajustes de límites y título
     ax.set_title(
         "M0: Mapa de Calibración del Espacio de Trabajo (Plano XY)",
         fontsize=12,
@@ -236,13 +262,12 @@ def plot_calibration_map(
 
     ax.set_aspect("equal", adjustable="box")
 
-    # MÁRGENES AMPLIADOS: evitan que el título y las zonas se corten
-    ax.set_xlim(-130, 410)
-    ax.set_ylim(-140, 420)
+    # MÁRGENES DINÁMICOS: se ajustan al tamaño real del tablero calculado
+    ax.set_xlim(board_x_min - 100, board_x_min + board_size_x + 100)
+    ax.set_ylim(board_y_min - 100, board_y_min + board_size_y + 100)
 
     ax.grid(True, which="both", linestyle="--", alpha=0.25)
 
-    # LEYENDA FUERA DEL ÁREA UTILIZADA: se ubica abajo horizontalmente para no obstruir nada
     ax.legend(
         loc="upper center",
         bbox_to_anchor=(0.5, -0.08),
